@@ -35,11 +35,16 @@ int Grid::countNeighbors(int r, int c) const {
 void Grid::print() const {
     for (int r = 0; r < rows_; r++) {
         for (int c = 0; c < cols_; c++) {
-            std::cout << (cells_[r][c] ? '#' : '.');
+            if (cells_[r][c])
+                std::cout << "\033[92m#\033[0m";
+            else
+                std::cout << "\033[90m.\033[0m";
         }
         std::cout << '\n';
     }
-}bool Grid::operator==(const Grid& other) const {
+}
+
+bool Grid::operator==(const Grid& other) const {
     return rows_ == other.rows_ && cols_ == other.cols_ && cells_ == other.cells_;
 }
 
