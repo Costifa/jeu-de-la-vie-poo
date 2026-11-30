@@ -1,0 +1,18 @@
+#pragma once
+#include "Grid.h"
+#include <string>
+#include <vector>
+
+class Pattern {
+public:
+    Pattern(const std::vector<std::string>& rows);
+
+    void placeOn(Grid& grid, int top, int left) const;
+
+    static Pattern glider();
+    static Pattern blinker();
+    static Pattern lwss();
+
+private:
+    std::vector<std::string> rows_;
+};
