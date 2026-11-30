@@ -12,6 +12,7 @@ public:
     static Pattern glider();
     static Pattern blinker();
     static Pattern lwss();
+    static Pattern block();
 
 private:
     std::vector<std::string> rows_;

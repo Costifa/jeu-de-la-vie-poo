@@ -10,6 +10,7 @@ int main() {
     Pattern::glider().placeOn(game.grid(), 1, 1);
     Pattern::lwss().placeOn(game.grid(), 10, 5);
     Pattern::blinker().placeOn(game.grid(), 15, 25);
+    Pattern::block().placeOn(game.grid(), 3, 30);
 
     const int maxGenerations = 500;
     while (game.generation() < maxGenerations) {

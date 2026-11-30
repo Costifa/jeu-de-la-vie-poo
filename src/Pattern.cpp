@@ -28,3 +28,8 @@ Pattern Pattern::lwss() {
                     "....#",
                     "#..#."});
 }
+
+Pattern Pattern::block() {
+    return Pattern({"##",
+                    "##"});
+}
