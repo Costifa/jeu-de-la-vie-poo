@@ -1,0 +1,39 @@
+#include "Grid.h"
+#include <iostream>
+
+Grid::Grid(int rows, int cols)
+    : rows_(rows), cols_(cols),
+      cells_(rows, std::vector<bool>(cols, false)) {}
+
+int Grid::rows() const { return rows_; }
+int Grid::cols() const { return cols_; }
+
+bool Grid::isAlive(int r, int c) const {
+    if (r < 0 || r >= rows_ || c < 0 || c >= cols_) return false;
+    return cells_[r][c];
+}
+
+void Grid::setAlive(int r, int c, bool alive) {
+    if (r < 0 || r >= rows_ || c < 0 || c >= cols_) return;
+    cells_[r][c] = alive;
+}
+
+int Grid::countNeighbors(int r, int c) const {
+    int count = 0;
+    for (int dr = -1; dr <= 1; dr++) {
+        for (int dc = -1; dc <= 1; dc++) {
+            if (dr == 0 && dc == 0) continue;
+            if (isAlive(r + dr, c + dc)) count++;
+        }
+    }
+    return count;
+}
+
+void Grid::print() const {
+    for (int r = 0; r < rows_; r++) {
+        for (int c = 0; c < cols_; c++) {
+            std::cout << (cells_[r][c] ? '#' : '.');
+        }
+        std::cout << '\n';
+    }
+}
