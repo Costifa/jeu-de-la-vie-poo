@@ -1,27 +1,48 @@
 # Conway's Game of Life (POO)
 
-Object-oriented C++ implementation of Conway's Game of Life, developed as a university POO project focusing on modular class design, encapsulation, and cellular automaton simulation.
+An object-oriented C++ implementation of Conway's Game of Life, played in the terminal.
 
-## Status
+## Rules
 
-Work in progress. The development environment and project structure are set up. The implementation has not been started yet.
+- A living cell with 2 or 3 living neighbours stays alive, otherwise it dies.
+- A dead cell with exactly 3 living neighbours becomes alive.
+- The board wraps around: the left edge touches the right edge, and the top touches the bottom.
+
+## Classes
+
+| Class | Role |
+|-------|------|
+| `Grid` | Stores the board, counts neighbours, handles wrap-around, compares two boards |
+| `Game` | Owns a `Grid`, applies the rules, counts generations |
+| `Pattern` | Reusable shapes (glider, blinker, lwss, block) placed on a `Grid` |
+
+## OOP concepts used
+
+- **Encapsulation**: cell data is private and only changed through `setAlive`.
+- **Separation of header and source**: `include/` has declarations, `src/` has definitions.
+- **const correctness**: read-only methods are marked `const`.
+- **Operator overloading**: `Grid::operator==` compares two boards.
+- **Static factory methods**: `Pattern::glider()` and similar create ready-made shapes.
 
 ## Project structure
 
-- `src/` - C++ source files (.cpp)
-- `include/` - header files (.h)
-- `docs/` - notes and diagrams
-
-## Requirements
-
-- A C++ compiler (g++ / GCC)
-- Git
-- Visual Studio Code with the C/C++ extension (optional)
+```
+include/   Grid.h, Game.h, Pattern.h
+src/       Grid.cpp, Game.cpp, Pattern.cpp, main.cpp
+docs/
+```
 
 ## Build and run
 
-Instructions will be added once the code exists.
+Needs g++ with C++17.
 
-## License
+```
+g++ -std=c++17 -Iinclude src/main.cpp src/Grid.cpp src/Game.cpp src/Pattern.cpp -o game.exe
+.\game.exe
+```
 
-See the LICENSE file.
+The program stops when the board is empty, stops changing, or reaches 500 generations.
+
+## Status
+
+Working: grid, rules, patterns, animation, stop conditions.
