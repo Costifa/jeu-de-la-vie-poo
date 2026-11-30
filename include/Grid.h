@@ -12,10 +12,10 @@ public:
     void setAlive(int r, int c, bool alive);
     int countNeighbors(int r, int c) const;
     void print() const;
-        bool operator==(const Grid& other) const;
+    bool operator==(const Grid& other) const;
     int aliveCount() const;
-        void randomize(double density);
     void randomize(double density);
+
 private:
     int rows_;
     int cols_;
