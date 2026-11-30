@@ -1,16 +1,11 @@
 #include "Game.h"
-#include "Pattern.h"
 #include <chrono>
 #include <iostream>
 #include <thread>
 
 int main() {
     Game game(20, 40);
-
-    Pattern::glider().placeOn(game.grid(), 1, 1);
-    Pattern::lwss().placeOn(game.grid(), 10, 5);
-    Pattern::blinker().placeOn(game.grid(), 15, 25);
-    Pattern::block().placeOn(game.grid(), 3, 30);
+    game.grid().randomize(0.3);
 
     const int maxGenerations = 500;
     while (game.generation() < maxGenerations) {

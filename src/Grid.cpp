@@ -1,5 +1,6 @@
 #include "Grid.h"
 #include <iostream>
+#include <random>
 
 Grid::Grid(int rows, int cols)
     : rows_(rows), cols_(cols),
@@ -48,4 +49,12 @@ int Grid::aliveCount() const {
         for (int c = 0; c < cols_; c++)
             if (cells_[r][c]) count++;
     return count;
+}
+
+void Grid::randomize(double density) {
+    static std::mt19937 rng(std::random_device{}());
+    std::uniform_real_distribution<double> dist(0.0, 1.0);
+    for (int r = 0; r < rows_; r++)
+        for (int c = 0; c < cols_; c++)
+            cells_[r][c] = dist(rng) < density;
 }
