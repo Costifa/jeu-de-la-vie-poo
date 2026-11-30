@@ -9,12 +9,14 @@ int Grid::rows() const { return rows_; }
 int Grid::cols() const { return cols_; }
 
 bool Grid::isAlive(int r, int c) const {
-    if (r < 0 || r >= rows_ || c < 0 || c >= cols_) return false;
+    r = ((r % rows_) + rows_) % rows_;
+    c = ((c % cols_) + cols_) % cols_;
     return cells_[r][c];
 }
 
 void Grid::setAlive(int r, int c, bool alive) {
-    if (r < 0 || r >= rows_ || c < 0 || c >= cols_) return;
+    r = ((r % rows_) + rows_) % rows_;
+    c = ((c % cols_) + cols_) % cols_;
     cells_[r][c] = alive;
 }
 
