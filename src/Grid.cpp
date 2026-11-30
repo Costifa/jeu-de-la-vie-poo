@@ -38,4 +38,14 @@ void Grid::print() const {
         }
         std::cout << '\n';
     }
+}bool Grid::operator==(const Grid& other) const {
+    return rows_ == other.rows_ && cols_ == other.cols_ && cells_ == other.cells_;
+}
+
+int Grid::aliveCount() const {
+    int count = 0;
+    for (int r = 0; r < rows_; r++)
+        for (int c = 0; c < cols_; c++)
+            if (cells_[r][c]) count++;
+    return count;
 }
