@@ -12,9 +12,10 @@ An object-oriented C++ implementation of Conway's Game of Life, played in the te
 
 | Class | Role |
 |-------|------|
-| `Grid` | Stores the board, counts neighbours, handles wrap-around, compares two boards |
+| `Grid` | Stores the board, counts neighbours, handles wrap-around, compares two boards, prints in color, fills randomly |
 | `Game` | Owns a `Grid`, applies the rules, counts generations |
 | `Pattern` | Reusable shapes (glider, blinker, lwss, block) placed on a `Grid` |
+| `Menu` | Asks the player to choose random mode or patterns, then sets up the `Game` |
 
 ## OOP concepts used
 
@@ -27,9 +28,10 @@ An object-oriented C++ implementation of Conway's Game of Life, played in the te
 ## Project structure
 
 ```
-include/   Grid.h, Game.h, Pattern.h
-src/       Grid.cpp, Game.cpp, Pattern.cpp, main.cpp
+include/   Grid.h, Game.h, Pattern.h, Menu.h
+src/       Grid.cpp, Game.cpp, Pattern.cpp, Menu.cpp, main.cpp
 docs/
+.vscode/   tasks.json (Ctrl+Shift+B builds and runs)
 ```
 
 ## Build and run
@@ -37,12 +39,17 @@ docs/
 Needs g++ with C++17.
 
 ```
-g++ -std=c++17 -Iinclude src/main.cpp src/Grid.cpp src/Game.cpp src/Pattern.cpp -o game.exe
+g++ -std=c++17 -Iinclude src/main.cpp src/Grid.cpp src/Game.cpp src/Pattern.cpp src/Menu.cpp -o game.exe
 .\game.exe
 ```
 
-The program stops when the board is empty, stops changing, or reaches 500 generations.
+Choose 1 for a random board or 2 for the patterns. The program stops when the board is empty, stops changing, or reaches 500 generations.
+## Tests
 
+```
+g++ -std=c++17 -Iinclude tests/tests.cpp src/Grid.cpp src/Game.cpp src/Pattern.cpp -o tests.exe
+.\tests.exe
+```
 ## Status
 
-Working: grid, rules, patterns, animation, stop conditions.
+Working: grid, rules, patterns, random board, menu, colors, animation, stop conditions.
