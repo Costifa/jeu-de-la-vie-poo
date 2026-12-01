@@ -1,11 +1,13 @@
 #include "Game.h"
+#include "Menu.h"
 #include <chrono>
 #include <iostream>
 #include <thread>
 
 int main() {
     Game game(20, 40);
-    game.grid().randomize(0.3);
+    int mode = Menu::chooseMode();
+    Menu::setup(game, mode);
 
     const int maxGenerations = 500;
     while (game.generation() < maxGenerations) {
