@@ -16,14 +16,7 @@ int Game::maxAlive() const {
 }
 
 void Game::updateMaxAlive() {
-    int count = 0;
-    for (int r = 0; r < grid_.rows(); r++) {
-        for (int c = 0; c < grid_.cols(); c++) {
-            if (grid_.isAlive(r, c)) {
-                count++;
-            }
-        }
-    }
+    int count = grid_.aliveCount();
     if (count > maxAlive_) {
         maxAlive_ = count;
     }
