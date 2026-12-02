@@ -72,6 +72,20 @@ Then the program asks for the delay between generations (speed) and the maximum 
 The console header and the window title show the current generation, the alive count and the maximum alive count (`Max alive`).
 The console program stops when the board is empty, stops changing, or reaches the generation limit.
 
+## Window controls
+
+In the SFML window (`.\game_gui.exe` after `make gui`):
+
+| Key | What it does |
+|-----|--------------|
+| Click | toggles a cell (alive or dead) |
+| Space | pause or resume |
+| R | fills the board randomly |
+| C | clears the board |
+| Up / Down | changes the speed |
+
+Run the console version with `make run`. The window version needs two steps: `make gui` builds it, then `.\game_gui.exe` starts it.
+
 ## Tests
 
 ```
