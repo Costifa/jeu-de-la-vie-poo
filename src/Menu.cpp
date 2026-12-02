@@ -78,7 +78,7 @@ void Menu::setup(Game& game, int mode) {
     // The pulsar is 13 x 13, so these patterns need a bigger board (20 x 40 or more).
     if (rows >= 20 && cols >= 40) {
         Pattern::pulsar().placeOn(game.grid(), 2, cols / 2 - 6);
-        Pattern::toad().placeOn(game.grid(), rows / 2, cols - 10);
+        Pattern::toad().placeOn(game.grid(), rows / 2 - 3, cols - 10);
         Pattern::beacon().placeOn(game.grid(), rows - 6, cols - 10);
     }
 }

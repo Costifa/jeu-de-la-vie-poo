@@ -137,6 +137,26 @@ void testBoardFileMissing() {
     CHECK(thrown);
 }
 
+void testBoardFileBadRow() {
+    bool thrown = false;
+    try {
+        BoardFile::read("boards/test_bad_row.txt");
+    } catch (const std::runtime_error&) {
+        thrown = true;
+    }
+    CHECK(thrown);
+}
+
+void testBoardFileTooFewRows() {
+    bool thrown = false;
+    try {
+        BoardFile::read("boards/test_few_rows.txt");
+    } catch (const std::runtime_error&) {
+        thrown = true;
+    }
+    CHECK(thrown);
+}
+
 void testToadPeriod2() {
     Game game(10, 10);
     Pattern::toad().placeOn(game.grid(), 3, 3);
@@ -203,6 +223,8 @@ int main() {
     testGameUsesRule();
     testBoardFile();
     testBoardFileMissing();
+    testBoardFileBadRow();
+    testBoardFileTooFewRows();
     testToadPeriod2();
     testBeaconPeriod2();
     testPulsarPeriod3();

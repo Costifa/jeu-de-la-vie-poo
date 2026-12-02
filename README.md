@@ -57,7 +57,7 @@ The first line is rows and columns. Then `#` is a living cell and `.` a dead cel
 ## Build and run
 
 Needs g++ with C++17 and `make` (on Windows with MSYS2 the command is `mingw32-make`).
-The graphical version also needs SFML 3 (on Windows: `pacman -S mingw-w64-ucrt-x86_64-sfml` in the MSYS2 UCRT64 terminal; on Linux: `sudo apt-get install libsfml-dev`).
+The graphical version also needs SFML 3 (on Windows: `pacman -S mingw-w64-ucrt-x86_64-sfml` in the MSYS2 UCRT64 terminal; on Linux: SFML 3 from your distribution if it has version 3, otherwise built from source; `libsfml-dev` on Ubuntu 24.04 is SFML 2.6 and does not work).
 
 | Command | What it does |
 |---------|--------------|
@@ -68,6 +68,7 @@ The graphical version also needs SFML 3 (on Windows: `pacman -S mingw-w64-ucrt-x
 | `make clean` | removes the executables |
 
 At start, choose a rule, then 1 for a random board, 2 for the patterns or 3 to load a board from a file.
+For modes 1 and 2 the program asks for the board size (5-50 rows, 5-80 columns); in mode 3 the size comes from the file.
 Then the program asks for the delay between generations (speed) and the maximum number of generations.
 The console header and the window title show the current generation, the alive count and the maximum alive count (`Max alive`).
 The console program stops when the board is empty, stops changing, or reaches the generation limit.
