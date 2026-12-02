@@ -45,19 +45,24 @@ int main(int argc, char* argv[]) {
     Renderer renderer(game.grid().rows(), game.grid().cols(), cellSize, delayMs);
     std::cout << "Controls: " << Renderer::controlsHelp() << "\n";
 
-    sf::Clock clock;  // time since the last generation
+    sf::Clock clock;      // time since the last generation
+    bool stable = false;  // true when a step did not change the grid
     while (renderer.isOpen()) {
-        renderer.pollEvents(game.grid());
+        // If the player changes the grid, the automaton can evolve again.
+        if (renderer.pollEvents(game.grid())) stable = false;
 
         bool limitReached = game.generation() >= maxGenerations;
-        if (!renderer.isPaused() && !limitReached &&
+        if (!renderer.isPaused() && !limitReached && !stable &&
             clock.getElapsedTime().asMilliseconds() >= renderer.delayMs()) {
+            Grid before = game.grid();
             game.step();
+            stable = (game.grid() == before);  // the automaton does not evolve any more
             clock.restart();
         }
 
         std::string state = "";
         if (limitReached) state = "  [LIMIT REACHED]";
+        else if (stable) state = "  [STABLE]";
         else if (renderer.isPaused()) state = "  [PAUSED]";
 
         renderer.setTitle(game.rule().name() + "  Gen " + std::to_string(game.generation()) +

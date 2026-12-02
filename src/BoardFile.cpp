@@ -45,10 +45,11 @@ BoardData BoardFile::read(const std::string& path) {
         std::vector<int> row;
         std::string value;
         while (values >> value) {
-            if (value != "0" && value != "1")
+            // 0 dead, 1 alive, and for the obstacles (bonus): 2 dead obstacle, 3 alive obstacle
+            if (value != "0" && value != "1" && value != "2" && value != "3")
                 throw std::runtime_error("Line " + std::to_string(lineNumber) + ": value \"" +
-                                         value + "\" is not 0 or 1");
-            row.push_back(value == "1" ? 1 : 0);
+                                         value + "\" is not 0, 1, 2 or 3");
+            row.push_back(value[0] - '0');
         }
         if (static_cast<int>(row.size()) != data.cols)
             throw std::runtime_error("Line " + std::to_string(lineNumber) + " has " +
@@ -66,7 +67,10 @@ BoardData BoardFile::read(const std::string& path) {
 void BoardFile::apply(const BoardData& data, Grid& grid) {
     for (int r = 0; r < data.rows; r++)
         for (int c = 0; c < data.cols; c++)
-            grid.setAlive(r, c, data.cells[r][c] == 1);
+            if (data.cells[r][c] >= 2)
+                grid.setObstacle(r, c, data.cells[r][c] == 3);
+            else
+                grid.setAlive(r, c, data.cells[r][c] == 1);
 }
 
 void BoardFile::write(const Grid& grid, const std::string& path) {
@@ -77,7 +81,9 @@ void BoardFile::write(const Grid& grid, const std::string& path) {
     for (int r = 0; r < grid.rows(); r++) {
         for (int c = 0; c < grid.cols(); c++) {
             if (c > 0) out << " ";
-            out << (grid.isAlive(r, c) ? 1 : 0);
+            int value = grid.isAlive(r, c) ? 1 : 0;
+            if (grid.isObstacle(r, c)) value += 2;  // 2 or 3 for an obstacle
+            out << value;
         }
         out << "\n";
     }

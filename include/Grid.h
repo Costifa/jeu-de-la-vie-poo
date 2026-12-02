@@ -16,13 +16,23 @@ public:
     bool isAlive(int r, int c) const;
     void setAlive(int r, int c, bool alive);
     int countNeighbors(int r, int c) const;
-    void print() const;
+
+    // Obstacles (bonus): cells that keep their state for the whole game.
+    bool isObstacle(int r, int c) const;
+    void setObstacle(int r, int c, bool alive);
+    void removeObstacle(int r, int c);
+
+    // Read-only access to one cell (used by the display classes). r and c must be inside.
+    const Cell& cell(int r, int c) const;
+
     bool operator==(const Grid& other) const;
     int aliveCount() const;
     void randomize(double density);
     void clear();
 
 private:
+    bool toInside(int& r, int& c) const;
+
     int rows_;
     int cols_;
     bool wrap_;

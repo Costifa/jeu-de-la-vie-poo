@@ -1,5 +1,4 @@
 #include "Grid.h"
-#include <iostream>
 #include <random>
 
 Grid::Grid(int rows, int cols, bool wrap)
@@ -12,26 +11,43 @@ bool Grid::wraps() const { return wrap_; }
 void Grid::setWrap(bool wrap) { wrap_ = wrap; }
 
 // With wrap, a position outside the board is moved back inside (-1 becomes rows_ - 1).
-// Without wrap, a position outside the board is dead and cannot be changed.
-bool Grid::isAlive(int r, int c) const {
+// Without wrap, a position outside the board does not exist: returns false.
+bool Grid::toInside(int& r, int& c) const {
     if (wrap_) {
         r = ((r % rows_) + rows_) % rows_;
         c = ((c % cols_) + cols_) % cols_;
-    } else if (r < 0 || r >= rows_ || c < 0 || c >= cols_) {
-        return false;
+        return true;
     }
+    return r >= 0 && r < rows_ && c >= 0 && c < cols_;
+}
+
+// Outside the board (without wrap) a cell is dead and cannot be changed.
+bool Grid::isAlive(int r, int c) const {
+    if (!toInside(r, c)) return false;
     return cells_[r][c].isAlive();
 }
 
 void Grid::setAlive(int r, int c, bool alive) {
-    if (wrap_) {
-        r = ((r % rows_) + rows_) % rows_;
-        c = ((c % cols_) + cols_) % cols_;
-    } else if (r < 0 || r >= rows_ || c < 0 || c >= cols_) {
-        return;
-    }
-    cells_[r][c].setAlive(alive);
+    if (!toInside(r, c)) return;
+    cells_[r][c].setAlive(alive);  // ignored by an obstacle
 }
+
+bool Grid::isObstacle(int r, int c) const {
+    if (!toInside(r, c)) return false;
+    return cells_[r][c].isObstacle();
+}
+
+void Grid::setObstacle(int r, int c, bool alive) {
+    if (!toInside(r, c)) return;
+    cells_[r][c].setObstacle(alive);
+}
+
+void Grid::removeObstacle(int r, int c) {
+    if (!toInside(r, c)) return;
+    cells_[r][c].removeObstacle();
+}
+
+const Cell& Grid::cell(int r, int c) const { return cells_[r][c]; }
 
 int Grid::countNeighbors(int r, int c) const {
     int count = 0;
@@ -43,17 +59,6 @@ int Grid::countNeighbors(int r, int c) const {
         }
     }
     return count;
-}
-
-void Grid::print() const {
-    for (int r = 0; r < rows_; r++) {
-        for (int c = 0; c < cols_; c++) {
-            const Cell& cell = cells_[r][c];
-            // green for alive cells, grey for the others; the character comes from the state
-            std::cout << (cell.isAlive() ? "\033[92m" : "\033[90m") << cell.symbol() << "\033[0m";
-        }
-        std::cout << '\n';
-    }
 }
 
 bool Grid::operator==(const Grid& other) const {
@@ -78,5 +83,5 @@ void Grid::randomize(double density) {
 void Grid::clear() {
     for (int r = 0; r < rows_; r++)
         for (int c = 0; c < cols_; c++)
-            cells_[r][c].setAlive(false);
+            cells_[r][c] = Cell();  // dead normal cell (obstacles are removed too)
 }

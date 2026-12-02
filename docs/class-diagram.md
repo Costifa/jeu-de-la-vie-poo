@@ -10,6 +10,7 @@ classDiagram
         <<abstract>>
         +isAlive()* bool
         +symbol()* char
+        +isObstacle() bool
     }
     class AliveState {
         +isAlive() bool
@@ -21,8 +22,18 @@ classDiagram
         +symbol() char
         +instance()$ DeadState
     }
+    class ObstacleState {
+        -bool alive_
+        -ObstacleState(bool alive)
+        +isAlive() bool
+        +symbol() char
+        +isObstacle() bool
+        +alive()$ ObstacleState
+        +dead()$ ObstacleState
+    }
     CellState <|-- AliveState
     CellState <|-- DeadState
+    CellState <|-- ObstacleState
 
     class Cell {
         -CellState state_
@@ -30,6 +41,9 @@ classDiagram
         +isAlive() bool
         +setAlive(bool alive)
         +symbol() char
+        +isObstacle() bool
+        +setObstacle(bool alive)
+        +removeObstacle()
         +state() CellState
         +setState(CellState state)
         +operator==(Cell other) bool
@@ -49,11 +63,15 @@ classDiagram
         +isAlive(int r, int c) bool
         +setAlive(int r, int c, bool alive)
         +countNeighbors(int r, int c) int
+        +isObstacle(int r, int c) bool
+        +setObstacle(int r, int c, bool alive)
+        +removeObstacle(int r, int c)
+        +cell(int r, int c) Cell
         +aliveCount() int
         +randomize(double density)
         +clear()
-        +print()
         +operator==(Grid other) bool
+        -toInside(int r, int c) bool
     }
     Grid *-- "rows x cols" Cell : cells_
 
@@ -145,16 +163,25 @@ classDiagram
         -sf::RenderWindow window_
         +Renderer(int rows, int cols, int cellSize, int delayMs)
         +isOpen() bool
-        +pollEvents(Grid grid)
+        +pollEvents(Grid grid) bool
         +draw(Grid grid)
         +setTitle(string title)
         +isPaused() bool
         +delayMs() int
         +controlsHelp()$ string
-        -handleClick(Grid grid, int x, int y)
-        -handleKey(Grid grid, Key key)
+        -handleClick(Grid grid, Button button, int x, int y) bool
+        -handleKey(Grid grid, Key key) bool
+        -placePattern(Grid grid, int number) bool
     }
     Renderer ..> Grid : draws / edits
+    Renderer ..> Pattern : keys 1-5
+
+    class ConsoleView {
+        +printHeader(Game game)$
+        +printGrid(Grid grid)$
+    }
+    ConsoleView ..> Game : prints
+    ConsoleView ..> Grid : prints
 ```
 
-**Explanation.** The game logic is `Game`, `Grid`, `Cell` and `Rule`. A `Game` owns one `Grid` and one `Rule`. The rule is held by a `unique_ptr`, so it is deleted with the game. A `Grid` is made of `Cell` objects. Each `Cell` points to a shared `CellState` (`AliveState` or `DeadState`). `Rule` and `CellState` are abstract classes, and their subclasses are chosen at runtime (polymorphism). `BoardFile` is the data layer: it reads and writes the board files. `Menu` and `Renderer` are the presentation layer. `Renderer` is the only class that uses SFML.
+**Explanation.** The game logic is `Game`, `Grid`, `Cell` and `Rule`. A `Game` owns one `Grid` and one `Rule`. The rule is held by a `unique_ptr`, so it is deleted with the game. A `Grid` is made of `Cell` objects. Each `Cell` points to a shared `CellState` (`AliveState`, `DeadState`, or one of the two `ObstacleState` objects for the obstacles, which never change). `Rule` and `CellState` are abstract classes, and their subclasses are chosen at runtime (polymorphism). `BoardFile` is the data layer: it reads and writes the board files. `Menu`, `ConsoleView` and `Renderer` are the presentation layer. `ConsoleView` is the only class that prints the grid in the terminal, and `Renderer` is the only class that uses SFML.
