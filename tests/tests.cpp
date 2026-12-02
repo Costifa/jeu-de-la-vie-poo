@@ -1,4 +1,6 @@
 #include "BoardFile.h"
+#include "Cell.h"
+#include "CellState.h"
 #include "Game.h"
 #include "Grid.h"
 #include "Pattern.h"
@@ -41,6 +43,28 @@ bool runAndCompare(const Grid& initial, const Grid& expected, int iterations, co
 }
 
 // ---------- tests ----------
+
+void testCellStates() {
+    Cell cell;  // a new cell is dead
+    CHECK(!cell.isAlive());
+    CHECK(cell.symbol() == '.');
+    cell.setAlive(true);
+    CHECK(cell.isAlive());
+    CHECK(cell.symbol() == '#');
+    CHECK(&cell.state() == &AliveState::instance());  // shared state object
+
+    // Polymorphism: the same call through a CellState reference gives different answers.
+    const CellState& alive = AliveState::instance();
+    const CellState& dead = DeadState::instance();
+    CHECK(alive.isAlive());
+    CHECK(!dead.isAlive());
+
+    Cell copy = cell;  // copying a cell copies its state
+    CHECK(copy == cell);
+    copy.setState(DeadState::instance());
+    CHECK(!copy.isAlive());
+    CHECK(!(copy == cell));
+}
 
 void testGridBasics() {
     Grid g(5, 5);
@@ -415,6 +439,7 @@ void testCompareBordersNoWrap() {
 }
 
 int main() {
+    testCellStates();
     testGridBasics();
     testWrapAround();
     testNeighbors();

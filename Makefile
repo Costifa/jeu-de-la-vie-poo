@@ -13,7 +13,7 @@ CXXFLAGS = -std=c++17 -Wall -Iinclude
 SFML     = -lsfml-graphics -lsfml-window -lsfml-system
 
 # Classes shared by every program
-CORE = src/Grid.cpp src/Game.cpp src/Pattern.cpp src/Menu.cpp src/Rule.cpp src/BoardFile.cpp
+CORE = src/CellState.cpp src/Cell.cpp src/Grid.cpp src/Game.cpp src/Pattern.cpp src/Menu.cpp src/Rule.cpp src/BoardFile.cpp
 
 GAME  = game.exe
 GUI   = game_gui.exe
