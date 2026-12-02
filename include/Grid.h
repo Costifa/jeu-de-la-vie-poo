@@ -15,6 +15,7 @@ public:
     bool operator==(const Grid& other) const;
     int aliveCount() const;
     void randomize(double density);
+    void clear();
 
 private:
     int rows_;

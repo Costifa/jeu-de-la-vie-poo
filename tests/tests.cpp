@@ -174,6 +174,12 @@ void testMaxAlive() {
     game.step();
     game.step();
     CHECK(game.maxAlive() == 3);
+void testClear() {
+    Grid g(5, 5);
+    g.randomize(1.0);
+    CHECK(g.aliveCount() == 25);
+    g.clear();
+    CHECK(g.aliveCount() == 0);
 }
 
 int main() {
@@ -193,6 +199,7 @@ int main() {
     testBeaconPeriod2();
     testPulsarPeriod3();
     testMaxAlive();
+    testClear();
 
     if (failures == 0)
         std::cout << "All tests passed.\n";
