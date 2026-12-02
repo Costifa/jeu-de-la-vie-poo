@@ -6,7 +6,7 @@
 #include <thread>
 
 int main() {
-    Game game(20, 40);
+    Game game(20, 40, Menu::chooseRule());
     int mode = Menu::chooseMode();
     Menu::setup(game, mode);
 
@@ -15,8 +15,9 @@ int main() {
     const int maxGenerations = 1000;
     while (renderer.isOpen() && game.generation() < maxGenerations) {
         renderer.pollEvents();
-        renderer.setTitle("Generation " + std::to_string(game.generation()) +
-                          "  Alive: " + std::to_string(game.grid().aliveCount()));
+        renderer.setTitle(game.rule().name() + "  Generation " +
+                          std::to_string(game.generation()) + "  Alive: " +
+                          std::to_string(game.grid().aliveCount()));
         renderer.draw(game.grid());
 
         std::this_thread::sleep_for(std::chrono::milliseconds(100));

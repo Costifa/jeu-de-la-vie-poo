@@ -5,14 +5,14 @@
 #include <thread>
 
 int main() {
-    Game game(20, 40);
+    Game game(20, 40, Menu::chooseRule());
     int mode = Menu::chooseMode();
     Menu::setup(game, mode);
 
     const int maxGenerations = 500;
     while (game.generation() < maxGenerations) {
         std::cout << "\033[H\033[J";
-        std::cout << "Generation " << game.generation()
+        std::cout << game.rule().name() << "  Generation " << game.generation()
                   << "  Alive: " << game.grid().aliveCount() << "\n";
         game.grid().print();
         std::cout << std::flush;

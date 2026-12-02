@@ -1,10 +1,12 @@
 #include "Game.h"
+#include <utility>
 
-Game::Game(int rows, int cols)
-    : grid_(rows, cols), generation_(0) {}
+Game::Game(int rows, int cols, std::unique_ptr<Rule> rule)
+    : grid_(rows, cols), generation_(0), rule_(std::move(rule)) {}
 
 Grid& Game::grid() { return grid_; }
 const Grid& Game::grid() const { return grid_; }
+const Rule& Game::rule() const { return *rule_; }
 
 int Game::generation() const { return generation_; }
 
@@ -15,12 +17,7 @@ void Game::step() {
         for (int c = 0; c < grid_.cols(); c++) {
             int n = grid_.countNeighbors(r, c);
             bool alive = grid_.isAlive(r, c);
-
-            if (alive && (n == 2 || n == 3)) {
-                next.setAlive(r, c, true);
-            } else if (!alive && n == 3) {
-                next.setAlive(r, c, true);
-            }
+            next.setAlive(r, c, rule_->nextState(alive, n));
         }
     }
 
