@@ -174,6 +174,8 @@ void testMaxAlive() {
     game.step();
     game.step();
     CHECK(game.maxAlive() == 3);
+}
+
 void testClear() {
     Grid g(5, 5);
     g.randomize(1.0);
