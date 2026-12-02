@@ -3,6 +3,8 @@
 #   make gui    -> builds game_gui.exe (SFML window)
 #   make test   -> builds and runs tests.exe (no SFML needed)
 #   make run    -> builds and starts the console version
+#                  make run ARGS="boards/glider.txt"          (board from a file)
+#                  make run ARGS="boards/glider.txt --torus"  (edges connected)
 #   make clean  -> removes the executables
 # On Windows (MSYS2) use "mingw32-make" instead of "make".
 
@@ -44,7 +46,7 @@ $(TESTS): tests/tests.cpp $(CORE) include/*.h
 	$(CXX) $(CXXFLAGS) tests/tests.cpp $(CORE) -o $(TESTS)
 
 run: $(GAME)
-	./$(GAME)
+	./$(GAME) $(ARGS)
 
 clean:
 	$(RM) $(GAME) $(GUI) $(TESTS)

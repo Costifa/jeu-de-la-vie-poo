@@ -16,6 +16,8 @@ classDiagram
         -int rows_
         -int cols_
         -vector cells_
+        +rows() int
+        +cols() int
         +isAlive(r, c) bool
         +setAlive(r, c, alive)
         +countNeighbors(r, c) int
@@ -28,10 +30,14 @@ classDiagram
     class Game {
         -Grid grid_
         -int generation_
+        -int maxAlive_
         -unique_ptr~Rule~ rule_
+        +grid() Grid
+        +rule() Rule
         +step()
         +generation() int
-        +rule() Rule
+        +maxAlive() int
+        -updateMaxAlive()
     }
     class Pattern {
         -vector~string~ rows_
@@ -40,6 +46,15 @@ classDiagram
         +blinker()$ Pattern
         +lwss()$ Pattern
         +block()$ Pattern
+        +toad()$ Pattern
+        +beacon()$ Pattern
+        +pulsar()$ Pattern
+    }
+    class BoardData {
+        <<struct>>
+        +int rows
+        +int cols
+        +vector~string~ lines
     }
     class BoardFile {
         +read(path)$ BoardData
@@ -72,9 +87,10 @@ classDiagram
     }
 
     Game *-- Grid : owns
-    Game o-- Rule : uses
+    Game *-- Rule : owns (unique_ptr)
     Pattern ..> Grid : places cells on
     BoardFile ..> Grid : fills
+    BoardFile ..> BoardData : returns
     Menu ..> Game : creates
     Menu ..> Rule : creates
     Menu ..> BoardFile : uses
