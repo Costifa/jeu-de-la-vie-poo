@@ -1,5 +1,7 @@
 # Conway's Game of Life (POO)
 
+**Group 2**
+
 An object-oriented C++ implementation of Conway's Game of Life with a console mode and an SFML graphical window.
 
 ## Rules
@@ -54,31 +56,24 @@ The first line is rows and columns. Then `#` is a living cell and `.` a dead cel
 
 ## Build and run
 
-Needs g++ with C++17.
+Needs g++ with C++17 and `make` (on Windows with MSYS2 the command is `mingw32-make`).
+The graphical version also needs SFML 3 (on Windows: `pacman -S mingw-w64-ucrt-x86_64-sfml` in the MSYS2 UCRT64 terminal; on Linux: `sudo apt-get install libsfml-dev`).
 
-Console version:
+| Command | What it does |
+|---------|--------------|
+| `make` | builds the console game `game.exe` |
+| `make run` | builds and starts the console game |
+| `make gui` | builds the graphical game `game_gui.exe` (SFML) |
+| `make test` | builds and runs the unit tests `tests.exe` (no SFML needed) |
+| `make clean` | removes the executables |
 
-```
-g++ -std=c++17 -Iinclude src/main.cpp src/Grid.cpp src/Game.cpp src/Pattern.cpp src/Menu.cpp src/Rule.cpp src/BoardFile.cpp -o game.exe
-.\game.exe
-```
-
-Window version (needs SFML 3, installed in MSYS2 UCRT64 with `pacman -S mingw-w64-ucrt-x86_64-sfml`):
-
-```
-g++ -std=c++17 -Iinclude src/main_gui.cpp src/Grid.cpp src/Game.cpp src/Pattern.cpp src/Menu.cpp src/Rule.cpp src/BoardFile.cpp src/Renderer.cpp -o game_gui.exe -lsfml-graphics -lsfml-window -lsfml-system
-.\game_gui.exe
-```
-
-At start, choose the rule, then the mode: random board, patterns, or load a board from a file.
+At start, choose a rule, then 1 for a random board, 2 for the patterns or 3 to load a board from a file.
+The console program stops when the board is empty, stops changing, or reaches the generation limit.
 
 ## Tests
 
-Run from the project folder:
-
 ```
-g++ -std=c++17 -Iinclude tests/tests.cpp src/Grid.cpp src/Game.cpp src/Pattern.cpp src/Rule.cpp src/BoardFile.cpp -o tests.exe
-.\tests.exe
+make test
 ```
 
 ## Project structure
@@ -89,4 +84,5 @@ src/       matching .cpp files, main.cpp (console), main_gui.cpp (window)
 tests/     tests.cpp
 boards/    example board files
 docs/      class-diagram.md
+Makefile   build commands
 ```
