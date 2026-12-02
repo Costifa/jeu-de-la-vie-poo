@@ -36,20 +36,26 @@ docs/
 
 ## Build and run
 
-Needs g++ with C++17.
+Needs g++ with C++17 and `make` (on Windows with MSYS2 the command is `mingw32-make`).
+The graphical version also needs SFML 3 (`sudo apt-get install libsfml-dev` on Linux).
 
-```
-g++ -std=c++17 -Iinclude src/main.cpp src/Grid.cpp src/Game.cpp src/Pattern.cpp src/Menu.cpp -o game.exe
-.\game.exe
-```
+| Command | What it does |
+|---------|--------------|
+| `make` | builds the console game `game.exe` |
+| `make run` | builds and starts the console game |
+| `make gui` | builds the graphical game `game_gui.exe` (SFML) |
+| `make test` | builds and runs the unit tests `tests.exe` (no SFML needed) |
+| `make clean` | removes the executables |
 
-Choose 1 for a random board or 2 for the patterns. The program stops when the board is empty, stops changing, or reaches 500 generations.
+Choose a rule, then 1 for a random board, 2 for the patterns or 3 to load a board from a file.
+The console program stops when the board is empty, stops changing, or reaches the generation limit.
+
 ## Tests
 
 ```
-g++ -std=c++17 -Iinclude tests/tests.cpp src/Grid.cpp src/Game.cpp src/Pattern.cpp -o tests.exe
-.\tests.exe
+make test
 ```
+
 ## Status
 
 Working: grid, rules, patterns, random board, menu, colors, animation, stop conditions.
