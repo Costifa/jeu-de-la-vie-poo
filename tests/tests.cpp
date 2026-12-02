@@ -184,6 +184,12 @@ void testClear() {
     CHECK(g.aliveCount() == 0);
 }
 
+void testMaxAliveAtStart() {
+    Game game(10, 10);
+    Pattern::blinker().placeOn(game.grid(), 3, 3);
+    CHECK(game.maxAlive() == 3);
+}
+
 int main() {
     testGridBasics();
     testWrapAround();
@@ -202,6 +208,7 @@ int main() {
     testPulsarPeriod3();
     testMaxAlive();
     testClear();
+    testMaxAliveAtStart();
 
     if (failures == 0)
         std::cout << "All tests passed.\n";

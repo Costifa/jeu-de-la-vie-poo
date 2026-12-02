@@ -1,4 +1,5 @@
 #include "Game.h"
+#include <algorithm>
 #include <utility>
 
 Game::Game(int rows, int cols, std::unique_ptr<Rule> rule)
@@ -9,7 +10,10 @@ const Grid& Game::grid() const { return grid_; }
 const Rule& Game::rule() const { return *rule_; }
 
 int Game::generation() const { return generation_; }
-int Game::maxAlive() const { return maxAlive_; }
+int Game::maxAlive() const {
+    int count = grid_.aliveCount();
+    return std::max(maxAlive_, count);
+}
 
 void Game::updateMaxAlive() {
     int count = 0;
