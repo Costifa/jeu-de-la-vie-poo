@@ -13,6 +13,9 @@ public:
     static Pattern blinker();
     static Pattern lwss();
     static Pattern block();
+    static Pattern toad();
+    static Pattern beacon();
+    static Pattern pulsar();
 
 private:
     std::vector<std::string> rows_;
