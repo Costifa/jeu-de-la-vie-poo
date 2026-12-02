@@ -14,9 +14,13 @@ public:
 
     void step();
     int generation() const;
+    int maxAlive() const;
 
 private:
+    void updateMaxAlive();
+
     Grid grid_;
     int generation_;
+    int maxAlive_;
     std::unique_ptr<Rule> rule_;
 };

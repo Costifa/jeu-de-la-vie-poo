@@ -168,6 +168,14 @@ void testPulsarPeriod3() {
     CHECK(game.grid() == start);
 }
 
+void testMaxAlive() {
+    Game game(10, 10);
+    Pattern::blinker().placeOn(game.grid(), 3, 3);
+    game.step();
+    game.step();
+    CHECK(game.maxAlive() == 3);
+}
+
 int main() {
     testGridBasics();
     testWrapAround();
@@ -184,6 +192,7 @@ int main() {
     testToadPeriod2();
     testBeaconPeriod2();
     testPulsarPeriod3();
+    testMaxAlive();
 
     if (failures == 0)
         std::cout << "All tests passed.\n";

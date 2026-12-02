@@ -21,7 +21,8 @@ int main() {
         renderer.pollEvents();
         renderer.setTitle(game.rule().name() + "  Generation " +
                           std::to_string(game.generation()) + "  Alive: " +
-                          std::to_string(game.grid().aliveCount()));
+                          std::to_string(game.grid().aliveCount()) + "  Max alive: " +
+                          std::to_string(game.maxAlive()));
         renderer.draw(game.grid());
 
         std::this_thread::sleep_for(std::chrono::milliseconds(delayMs));
