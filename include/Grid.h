@@ -1,4 +1,5 @@
 #pragma once
+#include "Cell.h"
 #include <vector>
 
 class Grid {
@@ -25,5 +26,5 @@ private:
     int rows_;
     int cols_;
     bool wrap_;
-    std::vector<std::vector<bool>> cells_;
+    std::vector<std::vector<Cell>> cells_;
 };

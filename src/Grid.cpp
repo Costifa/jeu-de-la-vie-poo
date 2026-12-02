@@ -4,7 +4,7 @@
 
 Grid::Grid(int rows, int cols, bool wrap)
     : rows_(rows), cols_(cols), wrap_(wrap),
-      cells_(rows, std::vector<bool>(cols, false)) {}
+      cells_(rows, std::vector<Cell>(cols)) {}  // all cells start dead
 
 int Grid::rows() const { return rows_; }
 int Grid::cols() const { return cols_; }
@@ -20,7 +20,7 @@ bool Grid::isAlive(int r, int c) const {
     } else if (r < 0 || r >= rows_ || c < 0 || c >= cols_) {
         return false;
     }
-    return cells_[r][c];
+    return cells_[r][c].isAlive();
 }
 
 void Grid::setAlive(int r, int c, bool alive) {
@@ -30,7 +30,7 @@ void Grid::setAlive(int r, int c, bool alive) {
     } else if (r < 0 || r >= rows_ || c < 0 || c >= cols_) {
         return;
     }
-    cells_[r][c] = alive;
+    cells_[r][c].setAlive(alive);
 }
 
 int Grid::countNeighbors(int r, int c) const {
@@ -48,10 +48,9 @@ int Grid::countNeighbors(int r, int c) const {
 void Grid::print() const {
     for (int r = 0; r < rows_; r++) {
         for (int c = 0; c < cols_; c++) {
-            if (cells_[r][c])
-                std::cout << "\033[92m#\033[0m";
-            else
-                std::cout << "\033[90m.\033[0m";
+            const Cell& cell = cells_[r][c];
+            // green for alive cells, grey for the others; the character comes from the state
+            std::cout << (cell.isAlive() ? "\033[92m" : "\033[90m") << cell.symbol() << "\033[0m";
         }
         std::cout << '\n';
     }
@@ -65,7 +64,7 @@ int Grid::aliveCount() const {
     int count = 0;
     for (int r = 0; r < rows_; r++)
         for (int c = 0; c < cols_; c++)
-            if (cells_[r][c]) count++;
+            if (cells_[r][c].isAlive()) count++;
     return count;
 }
 
@@ -74,10 +73,10 @@ void Grid::randomize(double density) {
     std::uniform_real_distribution<double> dist(0.0, 1.0);
     for (int r = 0; r < rows_; r++)
         for (int c = 0; c < cols_; c++)
-            cells_[r][c] = dist(rng) < density;
+            cells_[r][c].setAlive(dist(rng) < density);
 }
 void Grid::clear() {
     for (int r = 0; r < rows_; r++)
         for (int c = 0; c < cols_; c++)
-            cells_[r][c] = false;
+            cells_[r][c].setAlive(false);
 }

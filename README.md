@@ -17,7 +17,10 @@ An object-oriented C++ implementation of Conway's Game of Life with a console mo
 |-------|------|
 | `Rule` | Abstract base class: `nextState(alive, neighbors)` and `name()` |
 | `ClassicRule`, `HighLifeRule` | Concrete rule sets that inherit from `Rule` |
-| `Grid` | Stores the board, counts neighbours (with or without wrap-around), random fill, colored printing, comparison |
+| `CellState` | Abstract state of a cell: `isAlive()` and `symbol()` |
+| `AliveState`, `DeadState` | Concrete states (one shared object each, `instance()`) |
+| `Cell` | One cell of the board; holds a pointer to its state |
+| `Grid` | Stores the board as `Cell` objects, counts neighbours (with or without wrap-around), random fill, colored printing, comparison |
 | `Game` | Owns a `Grid` and a `Rule`, applies the rule each generation, and keeps the maximum alive count (`maxAlive()`) |
 | `Pattern` | Ready-made shapes (glider, blinker, lwss, block, toad, beacon, pulsar) placed on a `Grid` |
 | `BoardFile` | Reads a board from a text file and writes a board to a text file (same format) |
@@ -28,10 +31,12 @@ The UML diagram is in [docs/class-diagram.md](docs/class-diagram.md).
 
 ## OOP concepts used
 
-- **Encapsulation**: cell data is private and changed only through `setAlive`.
-- **Inheritance**: `ClassicRule` and `HighLifeRule` inherit from `Rule`.
-- **Polymorphism**: `Game` calls `rule_->nextState(...)` through a base pointer; the right rule runs at runtime.
-- **Abstract class and virtual methods**: `Rule` cannot be instantiated.
+- **Encapsulation**: cell data is private and changed only through `setAlive`; a `Cell` hides its state pointer.
+- **Inheritance**: `ClassicRule` and `HighLifeRule` inherit from `Rule`; `AliveState` and `DeadState` inherit from `CellState`.
+- **Polymorphism**: `Game` calls `rule_->nextState(...)` through a base pointer, and a `Cell` calls `state_->isAlive()` / `state_->symbol()`; the right class runs at runtime.
+- **State pattern**: a `Cell` changes behaviour by pointing to another `CellState`. States have no data, so one object per state is shared by all cells and copying a `Grid` stays simple. A new state (for example an obstacle) is a new subclass of `CellState`.
+- **Abstract classes and virtual methods**: `Rule` and `CellState` cannot be instantiated.
+- **Virtual copy**: `Rule::clone()` gives a new copy of a rule (used by the tests).
 - **Composition**: `Game` owns a `Grid` and a `Rule` (`std::unique_ptr`).
 - **Operator overloading**: `Grid::operator==`.
 - **Static factory methods**: `Pattern::glider()` and similar.
@@ -120,7 +125,7 @@ The tests cover the grid (with and without wrap-around), the rules, reading and 
 ## Project structure
 
 ```
-include/   Grid.h, Game.h, Rule.h, Pattern.h, BoardFile.h, Menu.h, Renderer.h
+include/   CellState.h, Cell.h, Grid.h, Game.h, Rule.h, Pattern.h, BoardFile.h, Menu.h, Renderer.h
 src/       matching .cpp files, main.cpp (console), main_gui.cpp (window)
 tests/     tests.cpp
 boards/    example board files
