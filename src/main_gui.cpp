@@ -33,7 +33,8 @@ int main() {
         else if (renderer.isPaused()) state = "  [PAUSED]";
 
         renderer.setTitle(game.rule().name() + "  Gen " + std::to_string(game.generation()) +
-                          "  Alive " + std::to_string(game.grid().aliveCount()) + "  " +
+                          "  Alive " + std::to_string(game.grid().aliveCount()) +
+                          "  Max alive " + std::to_string(game.maxAlive()) + "  " +
                           std::to_string(renderer.delayMs()) + " ms" + state + "   " +
                           Renderer::controlsHelp());
         renderer.draw(game.grid());

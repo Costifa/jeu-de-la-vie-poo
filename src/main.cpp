@@ -12,7 +12,8 @@ int main() {
     while (game.generation() < maxGenerations) {
         std::cout << "\033[H\033[J";
         std::cout << game.rule().name() << "  Generation " << game.generation()
-                  << "  Alive: " << game.grid().aliveCount() << "\n";
+                  << "  Alive: " << game.grid().aliveCount()
+                  << "  Max alive: " << game.maxAlive() << "\n";
         game.grid().print();
         std::cout << std::flush;
 
@@ -30,5 +31,6 @@ int main() {
             break;
         }
     }
+    std::cout << "Maximum alive cells: " << game.maxAlive() << "\n";
     return 0;
 }

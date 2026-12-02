@@ -168,6 +168,12 @@ void testPulsarPeriod3() {
     CHECK(game.grid() == start);
 }
 
+void testMaxAlive() {
+    Game game(10, 10);
+    Pattern::blinker().placeOn(game.grid(), 3, 3);
+    game.step();
+    game.step();
+    CHECK(game.maxAlive() == 3);
 void testClear() {
     Grid g(5, 5);
     g.randomize(1.0);
@@ -192,6 +198,7 @@ int main() {
     testToadPeriod2();
     testBeaconPeriod2();
     testPulsarPeriod3();
+    testMaxAlive();
     testClear();
 
     if (failures == 0)
