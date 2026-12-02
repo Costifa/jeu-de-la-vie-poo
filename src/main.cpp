@@ -5,9 +5,7 @@
 #include <thread>
 
 int main() {
-    Game game(20, 40, Menu::chooseRule());
-    int mode = Menu::chooseMode();
-    Menu::setup(game, mode);
+    Game game = Menu::createGame();
 
     const int maxGenerations = 500;
     while (game.generation() < maxGenerations) {
