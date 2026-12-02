@@ -25,7 +25,9 @@ void Game::updateMaxAlive() {
 void Game::step() {
     updateMaxAlive();   // counts the board before this step (includes the starting board)
 
-    Grid next(grid_.rows(), grid_.cols(), grid_.wraps());
+    // Copy of the board: same size, same wrap option and same obstacles.
+    // setAlive() below does nothing on an obstacle, so obstacles never change.
+    Grid next = grid_;
 
     for (int r = 0; r < grid_.rows(); r++) {
         for (int c = 0; c < grid_.cols(); c++) {

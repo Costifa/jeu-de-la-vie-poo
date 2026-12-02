@@ -31,8 +31,8 @@ RM ?= rm -f
 
 all: $(GAME)
 
-$(GAME): src/main.cpp $(CORE) include/*.h
-	$(CXX) $(CXXFLAGS) src/main.cpp $(CORE) -o $(GAME)
+$(GAME): src/main.cpp src/ConsoleView.cpp $(CORE) include/*.h
+	$(CXX) $(CXXFLAGS) src/main.cpp src/ConsoleView.cpp $(CORE) -o $(GAME)
 
 gui: $(GUI)
 

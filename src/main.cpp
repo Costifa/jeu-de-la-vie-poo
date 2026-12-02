@@ -1,4 +1,5 @@
 #include "BoardFile.h"
+#include "ConsoleView.h"
 #include "Game.h"
 #include "Menu.h"
 #include <chrono>
@@ -62,10 +63,8 @@ int main(int argc, char* argv[]) {
 
     while (game.generation() < maxGenerations) {
         std::cout << "\033[H\033[J";
-        std::cout << game.rule().name() << "  Generation " << game.generation()
-                  << "  Alive: " << game.grid().aliveCount()
-                  << "  Max alive: " << game.maxAlive() << "\n";
-        game.grid().print();
+        ConsoleView::printHeader(game);
+        ConsoleView::printGrid(game.grid());
         std::cout << std::flush;
 
         std::this_thread::sleep_for(std::chrono::milliseconds(delayMs));

@@ -14,7 +14,7 @@ sequenceDiagram
 
     M->>G: step()
     G->>G: updateMaxAlive()
-    G->>N: Grid(rows, cols, grid_.wraps())
+    G->>N: next = grid_ (copy: size, wrap, obstacles)
     loop for each cell (r, c)
         G->>GR: countNeighbors(r, c)
         loop for the 8 neighbours
@@ -33,14 +33,14 @@ sequenceDiagram
         R-->>G: new state
         G->>N: setAlive(r, c, new state)
         N->>C: setAlive(bool)
-        Note over C: state_ points to<br/>AliveState or DeadState
+        Note over C: obstacle: nothing changes<br/>else state_ points to<br/>AliveState or DeadState
     end
     G->>G: grid_ = next, generation_++
     G->>G: updateMaxAlive()
     G-->>M: return
 ```
 
-**Explanation.** `step()` never changes the grid it is reading. Every new state goes into a second grid, `next`, which then replaces `grid_`. To count neighbours, `Grid` asks each neighbour `Cell`, and the `Cell` asks its `CellState`. The new state comes from `rule_->nextState()`. That call is virtual, so the Classic or the HighLife rule runs depending on the object the `Game` received.
+**Explanation.** `step()` never changes the grid it is reading. Every new state goes into a copy of the grid, `next`, which then replaces `grid_`. Because `next` is a copy, it keeps the size, the wrap option and the obstacles, and `Cell::setAlive` does nothing on an obstacle. To count neighbours, `Grid` asks each neighbour `Cell`, and the `Cell` asks its `CellState`. The new state comes from `rule_->nextState()`. That call is virtual, so the Classic or the HighLife rule runs depending on the object the `Game` received.
 
 ## 2. Start with a board file: `game_gui.exe boards/glider.txt --torus`
 
@@ -68,15 +68,17 @@ sequenceDiagram
         G->>GR: Grid(rows, cols)
         ME->>GR: setWrap(true)
         ME->>BF: apply(data, game.grid())
-        BF->>GR: setAlive(r, c, value == 1)
+        BF->>GR: setAlive(r, c, value == 1)<br/>or setObstacle(r, c, value == 3)
         ME-->>M: Game
         M->>ME: chooseDelayMs()
         M->>ME: chooseMaxGenerations()
         M->>RD: Renderer(rows, cols, cellSize, delayMs)
         loop while the window is open
             M->>RD: pollEvents(grid)
-            opt not paused, limit not reached, delay passed
+            RD-->>M: grid changed by the player? (then stable = false)
+            opt not paused, not stable, limit not reached, delay passed
                 M->>G: step()
+                M->>M: stable = (new grid == grid before)
             end
             M->>RD: setTitle(...)
             M->>RD: draw(grid)
@@ -84,4 +86,4 @@ sequenceDiagram
     end
 ```
 
-**Explanation.** With a file on the command line, the menu questions about the rule, the mode and the size are skipped. `Menu::createGameFromFile` reads the file through `BoardFile`, builds a `Game` with the Classic rule and applies the cells. If the file is wrong, `BoardFile::read` throws a `std::runtime_error`, `main_gui` prints the message and returns 1. Otherwise the window loop starts. The console version (`game.exe`) follows the same steps, but it prints the grid in the terminal and writes `glider_out/iteration_N.txt` after each generation.
+**Explanation.** With a file on the command line, the menu questions about the rule, the mode and the size are skipped. `Menu::createGameFromFile` reads the file through `BoardFile`, builds a `Game` with the Classic rule and applies the cells. If the file is wrong, `BoardFile::read` throws a `std::runtime_error`, `main_gui` prints the message and returns 1. Otherwise the window loop starts. When a step does not change the grid, the simulation stops (`[STABLE]` in the title) until the player changes the grid. The console version (`game.exe`) follows the same steps, but it prints the grid in the terminal with `ConsoleView` and writes `glider_out/iteration_N.txt` after each generation.

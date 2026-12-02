@@ -19,28 +19,30 @@ An object-oriented C++ implementation of Conway's Game of Life with a console mo
 | `ClassicRule`, `HighLifeRule` | Concrete rule sets that inherit from `Rule` |
 | `CellState` | Abstract state of a cell: `isAlive()` and `symbol()` |
 | `AliveState`, `DeadState` | Concrete states (one shared object each, `instance()`) |
+| `ObstacleState` | Bonus: obstacle cell, alive or dead, that never changes (`ObstacleState::alive()`, `ObstacleState::dead()`) |
 | `Cell` | One cell of the board; holds a pointer to its state |
-| `Grid` | Stores the board as `Cell` objects, counts neighbours (with or without wrap-around), random fill, colored printing, comparison |
+| `Grid` | Stores the board as `Cell` objects, counts neighbours (with or without wrap-around), obstacles, random fill, comparison |
 | `Game` | Owns a `Grid` and a `Rule`, applies the rule each generation, and keeps the maximum alive count (`maxAlive()`) |
 | `Pattern` | Ready-made shapes (glider, blinker, lwss, block, toad, beacon, pulsar) placed on a `Grid` |
 | `BoardFile` | Reads a board from a text file and writes a board to a text file (same format) |
 | `Menu` | Asks for the rule, the starting mode, the size and the wrap option, and builds the `Game` (or builds it directly from a file with `createGameFromFile`) |
-| `Renderer` | Draws a `Grid` in an SFML window (the only class that knows SFML) |
+| `ConsoleView` | Prints the game in the terminal (the only class that prints the grid) |
+| `Renderer` | Draws a `Grid` in an SFML window and handles the mouse and keyboard (the only class that knows SFML) |
 
 The UML diagram is in [docs/class-diagram.md](docs/class-diagram.md).
 
 ## OOP concepts used
 
 - **Encapsulation**: cell data is private and changed only through `setAlive`; a `Cell` hides its state pointer.
-- **Inheritance**: `ClassicRule` and `HighLifeRule` inherit from `Rule`; `AliveState` and `DeadState` inherit from `CellState`.
+- **Inheritance**: `ClassicRule` and `HighLifeRule` inherit from `Rule`; `AliveState`, `DeadState` and `ObstacleState` inherit from `CellState`.
 - **Polymorphism**: `Game` calls `rule_->nextState(...)` through a base pointer, and a `Cell` calls `state_->isAlive()` / `state_->symbol()`; the right class runs at runtime.
-- **State pattern**: a `Cell` changes behaviour by pointing to another `CellState`. States have no data, so one object per state is shared by all cells and copying a `Grid` stays simple. A new state (for example an obstacle) is a new subclass of `CellState`.
+- **State pattern**: a `Cell` changes behaviour by pointing to another `CellState`. States have no data, so one object per state is shared by all cells and copying a `Grid` stays simple. The obstacles were added this way: a new subclass `ObstacleState`, without changing `Game` or the rules.
 - **Abstract classes and virtual methods**: `Rule` and `CellState` cannot be instantiated.
 - **Virtual copy**: `Rule::clone()` gives a new copy of a rule (used by the tests).
 - **Composition**: `Game` owns a `Grid` and a `Rule` (`std::unique_ptr`).
 - **Operator overloading**: `Grid::operator==`.
 - **Static factory methods**: `Pattern::glider()` and similar.
-- **Separation of logic and display**: `Grid`, `Game` and `Rule` do not know the console or SFML.
+- **Separation of logic and display**: `Grid`, `Game` and `Rule` do not know the console or SFML. Only `ConsoleView` prints, and only `Renderer` uses SFML.
 
 ## Input file format
 
@@ -55,13 +57,15 @@ The UML diagram is in [docs/class-diagram.md](docs/class-diagram.md).
 
 The first line is `rows cols`. Then there are `rows` lines with `cols` values separated by spaces: `1` is a living cell and `0` a dead cell. Empty lines are ignored. Examples are in `boards/`.
 
+Bonus: `2` is a dead obstacle and `3` an alive obstacle. Obstacles never change (see `boards/test_obstacles.txt`).
+
 `BoardFile::read` stops with a clear error (`std::runtime_error`) when:
 
 - the file cannot be opened,
 - the first line is not two numbers, or the size is wrong (rows 1-100, columns 1-200),
 - there are fewer lines than `rows` (missing lines) or more,
 - a line does not have exactly `cols` values,
-- a value is not `0` or `1`.
+- a value is not `0`, `1`, `2` or `3`.
 
 ## Build and run
 
@@ -99,6 +103,7 @@ For modes 1 and 2 the program asks for the board size (5-50 rows, 5-80 columns);
 Then the program asks for the delay between generations (speed) and the maximum number of generations.
 The console header and the window title show the current generation, the alive count and the maximum alive count (`Max alive`).
 The console program stops when the board is empty, stops changing, or reaches the generation limit.
+The window stops computing when the board stops changing (`[STABLE]` in the title) or at the limit; if the player changes the board, it starts again.
 
 ## Window controls
 
@@ -107,6 +112,8 @@ In the SFML window (`.\game_gui.exe` after `make gui`):
 | Key | What it does |
 |-----|--------------|
 | Click | toggles a cell (alive or dead) |
+| Right click | turns a cell into an obstacle, or back into a normal cell (keeps alive / dead) |
+| 1 to 5 | places a pattern under the mouse: 1 glider, 2 blinker, 3 block, 4 LWSS, 5 pulsar |
 | Space | pause or resume |
 | R | fills the board randomly |
 | C | clears the board |
@@ -120,15 +127,15 @@ Run the console version with `make run`. The window version needs two steps: `ma
 make test
 ```
 
-The tests cover the grid (with and without wrap-around), the rules, reading and writing board files (and every file error), the patterns and the maximum alive count.
+The tests cover the grid (with and without wrap-around), the rules, reading and writing board files (and every file error), the patterns, the maximum alive count and the obstacles. `runAndCompare(initial, expected, iterations, rule)` runs the real `Game` and compares the result with the expected grid.
 
 ## Project structure
 
 ```
-include/   CellState.h, Cell.h, Grid.h, Game.h, Rule.h, Pattern.h, BoardFile.h, Menu.h, Renderer.h
+include/   CellState.h, Cell.h, Grid.h, Game.h, Rule.h, Pattern.h, BoardFile.h, Menu.h, ConsoleView.h, Renderer.h
 src/       matching .cpp files, main.cpp (console), main_gui.cpp (window)
 tests/     tests.cpp
 boards/    example board files
-docs/      class-diagram.md
+docs/      class-diagram.md, sequence-diagram.md, activity-diagram.md
 Makefile   build commands
 ```

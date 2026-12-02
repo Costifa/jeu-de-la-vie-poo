@@ -8,8 +8,12 @@ public:
     Cell();  // a new cell is dead
 
     bool isAlive() const;
-    void setAlive(bool alive);
+    void setAlive(bool alive);  // does nothing on an obstacle
     char symbol() const;
+
+    bool isObstacle() const;
+    void setObstacle(bool alive);  // turns the cell into an obstacle (alive or dead)
+    void removeObstacle();         // back to a normal cell, keeps alive / dead
 
     const CellState& state() const;
     void setState(const CellState& state);

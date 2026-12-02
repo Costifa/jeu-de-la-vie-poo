@@ -24,12 +24,17 @@ static int failures = 0;
 
 // ---------- helpers ----------
 
-// Builds a grid from text: '#' = alive, '.' = dead. All lines must have the same length.
+// Builds a grid from text: '#' = alive, '.' = dead, '@' = alive obstacle, 'x' = dead obstacle.
+// All lines must have the same length.
 Grid gridFromText(const std::vector<std::string>& lines, bool wrap = false) {
     Grid g(static_cast<int>(lines.size()), static_cast<int>(lines[0].size()), wrap);
     for (size_t r = 0; r < lines.size(); r++)
-        for (size_t c = 0; c < lines[r].size(); c++)
-            if (lines[r][c] == '#') g.setAlive(static_cast<int>(r), static_cast<int>(c), true);
+        for (size_t c = 0; c < lines[r].size(); c++) {
+            int row = static_cast<int>(r), col = static_cast<int>(c);
+            if (lines[r][c] == '#') g.setAlive(row, col, true);
+            if (lines[r][c] == '@') g.setObstacle(row, col, true);   // alive obstacle
+            if (lines[r][c] == 'x') g.setObstacle(row, col, false);  // dead obstacle
+        }
     return g;
 }
 
@@ -189,7 +194,7 @@ void testBoardFileMissing() {
 void testBoardFileBadValue() {
     bool thrown = false;
     try {
-        BoardFile::read("boards/test_bad_value.txt");  // contains a 2
+        BoardFile::read("boards/test_bad_value.txt");  // contains a 5
     } catch (const std::runtime_error&) {
         thrown = true;
     }
@@ -438,6 +443,85 @@ void testCompareBordersNoWrap() {
     CHECK(runAndCompare(glider, block, 4, classic));
 }
 
+// ---- Obstacles (bonus) ----
+
+void testObstacleCell() {
+    Cell cell;
+    cell.setObstacle(true);
+    CHECK(cell.isObstacle());
+    CHECK(cell.isAlive());
+    CHECK(cell.symbol() == '@');
+    cell.setAlive(false);  // an obstacle never changes
+    CHECK(cell.isAlive());
+    cell.removeObstacle();  // back to a normal alive cell
+    CHECK(!cell.isObstacle());
+    CHECK(cell.isAlive());
+    cell.setAlive(false);
+    CHECK(!cell.isAlive());
+
+    // Polymorphism: an obstacle is used through a CellState reference like the other states.
+    const CellState& deadObstacle = ObstacleState::dead();
+    CHECK(!deadObstacle.isAlive());
+    CHECK(deadObstacle.isObstacle());
+    CHECK(deadObstacle.symbol() == 'x');
+    CHECK(!AliveState::instance().isObstacle());
+}
+
+void testCompareObstacles() {
+    ClassicRule classic;
+    // A dead obstacle above the middle of a blinker: the cell (1,2) has 3 living
+    // neighbours but it cannot be born. The cell (3,2) is born as usual.
+    Grid start = gridFromText({".....",
+                               "..x..",
+                               ".###.",
+                               ".....",
+                               "....."});
+    Grid next = gridFromText({".....",
+                              "..x..",
+                              "..#..",
+                              "..#..",
+                              "....."});
+    CHECK(runAndCompare(start, next, 1, classic));
+
+    // An alive obstacle in the middle of a blinker. It never dies and it counts as a
+    // living neighbour, so the blinker still turns: period 2.
+    Grid h = gridFromText({".....",
+                           ".#@#.",
+                           "....."});
+    Grid v = gridFromText({"..#..",
+                           "..@..",
+                           "..#.."});
+    CHECK(runAndCompare(h, v, 1, classic));
+    CHECK(runAndCompare(h, h, 2, classic));
+
+    // A lonely alive obstacle stays alive (a normal lonely cell would die).
+    Grid lonely = gridFromText({"...",
+                                ".@.",
+                                "..."});
+    CHECK(runAndCompare(lonely, lonely, 5, classic));
+}
+
+void testObstacleFile() {
+    // boards/test_obstacles.txt: 3 = alive obstacle, 2 = dead obstacle
+    BoardData data = BoardFile::read("boards/test_obstacles.txt");
+    Grid g(data.rows, data.cols);
+    BoardFile::apply(data, g);
+    CHECK(g.isObstacle(1, 2) && g.isAlive(1, 2));
+    CHECK(g.isObstacle(2, 0) && !g.isAlive(2, 0));
+    CHECK(!g.isObstacle(1, 1) && g.isAlive(1, 1));
+
+    // Writing and reading again keeps the obstacles.
+    BoardFile::write(g, "tests_obstacles_tmp.txt");
+    BoardData again = BoardFile::read("tests_obstacles_tmp.txt");
+    std::remove("tests_obstacles_tmp.txt");
+    CHECK(again.cells == data.cells);
+
+    // clear() removes the obstacles too.
+    g.clear();
+    CHECK(!g.isObstacle(1, 2));
+    CHECK(g.aliveCount() == 0);
+}
+
 int main() {
     testCellStates();
     testGridBasics();
@@ -471,6 +555,9 @@ int main() {
     testCompareEmptyStaysEmpty();
     testCompareOneByOne();
     testCompareBordersNoWrap();
+    testObstacleCell();
+    testCompareObstacles();
+    testObstacleFile();
 
     if (failures == 0)
         std::cout << "All tests passed.\n";
