@@ -17,8 +17,8 @@ An object-oriented C++ implementation of Conway's Game of Life with a console mo
 | `Rule` | Abstract base class: `nextState(alive, neighbors)` and `name()` |
 | `ClassicRule`, `HighLifeRule` | Concrete rule sets that inherit from `Rule` |
 | `Grid` | Stores the board, counts neighbours, wrap-around, random fill, colored printing, comparison |
-| `Game` | Owns a `Grid` and a `Rule`, applies the rule each generation |
-| `Pattern` | Ready-made shapes (glider, blinker, lwss, block) placed on a `Grid` |
+| `Game` | Owns a `Grid` and a `Rule`, applies the rule each generation, and keeps the maximum alive count (`maxAlive()`) |
+| `Pattern` | Ready-made shapes (glider, blinker, lwss, block, toad, beacon, pulsar) placed on a `Grid` |
 | `BoardFile` | Reads a board from a text file |
 | `Menu` | Asks for the rule and the starting mode, and builds the `Game` |
 | `Renderer` | Draws a `Grid` in an SFML window (the only class that knows SFML) |
@@ -68,6 +68,8 @@ The graphical version also needs SFML 3 (on Windows: `pacman -S mingw-w64-ucrt-x
 | `make clean` | removes the executables |
 
 At start, choose a rule, then 1 for a random board, 2 for the patterns or 3 to load a board from a file.
+Then the program asks for the delay between generations (speed) and the maximum number of generations.
+The console header and the window title show the current generation, the alive count and the maximum alive count (`Max alive`).
 The console program stops when the board is empty, stops changing, or reaches the generation limit.
 
 ## Tests
@@ -75,6 +77,8 @@ The console program stops when the board is empty, stops changing, or reaches th
 ```
 make test
 ```
+
+The tests cover the grid, the rules, board files, the patterns and the maximum alive count.
 
 ## Project structure
 
