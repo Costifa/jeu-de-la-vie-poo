@@ -21,6 +21,7 @@ classDiagram
         +countNeighbors(r, c) int
         +aliveCount() int
         +randomize(density)
+        +clear()
         +print()
         +operator==(other) bool
     }
@@ -47,16 +48,27 @@ classDiagram
     class Menu {
         +chooseRule()$ unique_ptr~Rule~
         +chooseMode()$ int
+        +chooseSize(rows, cols)$
+        +chooseDelayMs()$ int
+        +chooseMaxGenerations()$ int
+        -askNumber(question, min, max)$ int
         +setup(game, mode)$
         +createGame()$ Game
     }
     class Renderer {
         -int cellSize_
+        -int delayMs_
+        -bool paused_
         -RenderWindow window_
         +isOpen() bool
-        +pollEvents()
+        +pollEvents(grid)
         +draw(grid)
         +setTitle(title)
+        +isPaused() bool
+        +delayMs() int
+        +controlsHelp()$ string
+        -handleClick(grid, x, y)
+        -handleKey(grid, key)
     }
 
     Game *-- Grid : owns
