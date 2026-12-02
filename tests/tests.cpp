@@ -137,6 +137,37 @@ void testBoardFileMissing() {
     CHECK(thrown);
 }
 
+void testToadPeriod2() {
+    Game game(10, 10);
+    Pattern::toad().placeOn(game.grid(), 3, 3);
+    Grid start = game.grid();
+    game.step();
+    CHECK(!(game.grid() == start));
+    game.step();
+    CHECK(game.grid() == start);
+}
+
+void testBeaconPeriod2() {
+    Game game(10, 10);
+    Pattern::beacon().placeOn(game.grid(), 3, 3);
+    Grid start = game.grid();
+    game.step();
+    CHECK(!(game.grid() == start));
+    game.step();
+    CHECK(game.grid() == start);
+}
+
+void testPulsarPeriod3() {
+    Game game(20, 20);
+    Pattern::pulsar().placeOn(game.grid(), 3, 3);
+    Grid start = game.grid();
+    game.step();
+    CHECK(!(game.grid() == start));
+    game.step();
+    game.step();
+    CHECK(game.grid() == start);
+}
+
 int main() {
     testGridBasics();
     testWrapAround();
@@ -150,6 +181,9 @@ int main() {
     testGameUsesRule();
     testBoardFile();
     testBoardFileMissing();
+    testToadPeriod2();
+    testBeaconPeriod2();
+    testPulsarPeriod3();
 
     if (failures == 0)
         std::cout << "All tests passed.\n";
