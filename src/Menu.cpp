@@ -21,6 +21,23 @@ std::unique_ptr<Rule> Menu::chooseRule() {
     return std::make_unique<HighLifeRule>();
 }
 
+std::unique_ptr<Rule> Menu::chooseRule() {
+    int choice = 0;
+    while (choice != 1 && choice != 2) {
+        std::cout << "Choose a rule set:\n";
+        std::cout << "  1 - Classic Conway (B3/S23)\n";
+        std::cout << "  2 - HighLife (B36/S23)\n";
+        std::cout << "Your choice: ";
+        if (!(std::cin >> choice)) {
+            std::cin.clear();
+            std::cin.ignore(1000, '\n');
+            choice = 0;
+        }
+    }
+    if (choice == 1) return std::make_unique<ClassicRule>();
+    return std::make_unique<HighLifeRule>();
+}
+
 int Menu::chooseMode() {
     int mode = 0;
     while (mode < 1 || mode > 3) {
