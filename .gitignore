@@ -66,3 +66,4 @@ vcpkg_installed/
 Testing/
 .cache/
 game_gui.exe
+tests.exe
