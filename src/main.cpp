@@ -5,7 +5,8 @@
 #include <thread>
 
 int main() {
-        Game game = Menu::createGame();
+    Game game = Menu::createGame();
+
     const int maxGenerations = 500;
     while (game.generation() < maxGenerations) {
         std::cout << "\033[H\033[J";

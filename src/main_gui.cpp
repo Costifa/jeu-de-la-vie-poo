@@ -6,7 +6,8 @@
 #include <thread>
 
 int main() {
-        Game game = Menu::createGame();
+    Game game = Menu::createGame();
+
     Renderer renderer(game.grid().rows(), game.grid().cols(), 25);
 
     const int maxGenerations = 1000;
