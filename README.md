@@ -1,55 +1,88 @@
 # Conway's Game of Life (POO)
 
-An object-oriented C++ implementation of Conway's Game of Life, played in the terminal.
+**Group 2**
+
+An object-oriented C++ implementation of Conway's Game of Life with a console mode and an SFML graphical window.
 
 ## Rules
 
-- A living cell with 2 or 3 living neighbours stays alive, otherwise it dies.
-- A dead cell with exactly 3 living neighbours becomes alive.
-- The board wraps around: the left edge touches the right edge, and the top touches the bottom.
+- Classic (B3/S23): a living cell with 2 or 3 living neighbours stays alive; a dead cell with exactly 3 living neighbours becomes alive.
+- HighLife (B36/S23): same, but a dead cell with 6 neighbours is also born.
+- The board wraps around: left touches right, top touches bottom.
 
 ## Classes
 
 | Class | Role |
 |-------|------|
-| `Grid` | Stores the board, counts neighbours, handles wrap-around, compares two boards, prints in color, fills randomly |
-| `Game` | Owns a `Grid`, applies the rules, counts generations |
-| `Pattern` | Reusable shapes (glider, blinker, lwss, block) placed on a `Grid` |
-| `Menu` | Asks the player to choose random mode or patterns, then sets up the `Game` |
+| `Rule` | Abstract base class: `nextState(alive, neighbors)` and `name()` |
+| `ClassicRule`, `HighLifeRule` | Concrete rule sets that inherit from `Rule` |
+| `Grid` | Stores the board, counts neighbours, wrap-around, random fill, colored printing, comparison |
+| `Game` | Owns a `Grid` and a `Rule`, applies the rule each generation |
+| `Pattern` | Ready-made shapes (glider, blinker, lwss, block) placed on a `Grid` |
+| `BoardFile` | Reads a board from a text file |
+| `Menu` | Asks for the rule and the starting mode, and builds the `Game` |
+| `Renderer` | Draws a `Grid` in an SFML window (the only class that knows SFML) |
+
+The UML diagram is in [docs/class-diagram.md](docs/class-diagram.md).
 
 ## OOP concepts used
 
-- **Encapsulation**: cell data is private and only changed through `setAlive`.
-- **Separation of header and source**: `include/` has declarations, `src/` has definitions.
-- **const correctness**: read-only methods are marked `const`.
-- **Operator overloading**: `Grid::operator==` compares two boards.
-- **Static factory methods**: `Pattern::glider()` and similar create ready-made shapes.
+- **Encapsulation**: cell data is private and changed only through `setAlive`.
+- **Inheritance**: `ClassicRule` and `HighLifeRule` inherit from `Rule`.
+- **Polymorphism**: `Game` calls `rule_->nextState(...)` through a base pointer; the right rule runs at runtime.
+- **Abstract class and virtual methods**: `Rule` cannot be instantiated.
+- **Composition**: `Game` owns a `Grid` and a `Rule` (`std::unique_ptr`).
+- **Operator overloading**: `Grid::operator==`.
+- **Static factory methods**: `Pattern::glider()` and similar.
+- **Separation of logic and display**: `Grid`, `Game` and `Rule` do not know the console or SFML.
+
+## Input file format
+
+```
+10 10
+..........
+...#......
+....#.....
+..###.....
+..........
+..........
+..........
+..........
+..........
+..........
+```
+
+The first line is rows and columns. Then `#` is a living cell and `.` a dead cell. Examples are in `boards/`.
+
+## Build and run
+
+Needs g++ with C++17 and `make` (on Windows with MSYS2 the command is `mingw32-make`).
+The graphical version also needs SFML 3 (on Windows: `pacman -S mingw-w64-ucrt-x86_64-sfml` in the MSYS2 UCRT64 terminal; on Linux: `sudo apt-get install libsfml-dev`).
+
+| Command | What it does |
+|---------|--------------|
+| `make` | builds the console game `game.exe` |
+| `make run` | builds and starts the console game |
+| `make gui` | builds the graphical game `game_gui.exe` (SFML) |
+| `make test` | builds and runs the unit tests `tests.exe` (no SFML needed) |
+| `make clean` | removes the executables |
+
+At start, choose a rule, then 1 for a random board, 2 for the patterns or 3 to load a board from a file.
+The console program stops when the board is empty, stops changing, or reaches the generation limit.
+
+## Tests
+
+```
+make test
+```
 
 ## Project structure
 
 ```
-include/   Grid.h, Game.h, Pattern.h, Menu.h
-src/       Grid.cpp, Game.cpp, Pattern.cpp, Menu.cpp, main.cpp
-docs/
-.vscode/   tasks.json (Ctrl+Shift+B builds and runs)
+include/   Grid.h, Game.h, Rule.h, Pattern.h, BoardFile.h, Menu.h, Renderer.h
+src/       matching .cpp files, main.cpp (console), main_gui.cpp (window)
+tests/     tests.cpp
+boards/    example board files
+docs/      class-diagram.md
+Makefile   build commands
 ```
-
-## Build and run
-
-Needs g++ with C++17.
-
-```
-g++ -std=c++17 -Iinclude src/main.cpp src/Grid.cpp src/Game.cpp src/Pattern.cpp src/Menu.cpp -o game.exe
-.\game.exe
-```
-
-Choose 1 for a random board or 2 for the patterns. The program stops when the board is empty, stops changing, or reaches 500 generations.
-## Tests
-
-```
-g++ -std=c++17 -Iinclude tests/tests.cpp src/Grid.cpp src/Game.cpp src/Pattern.cpp -o tests.exe
-.\tests.exe
-```
-## Status
-
-Working: grid, rules, patterns, random board, menu, colors, animation, stop conditions.

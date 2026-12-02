@@ -1,7 +1,11 @@
+#include "BoardFile.h"
 #include "Game.h"
 #include "Grid.h"
 #include "Pattern.h"
+#include "Rule.h"
 #include <iostream>
+#include <memory>
+#include <stdexcept>
 
 static int failures = 0;
 
@@ -89,6 +93,81 @@ void testLonelyCellDies() {
     CHECK(game.grid().aliveCount() == 0);
 }
 
+void testRules() {
+    ClassicRule classic;
+    HighLifeRule highlife;
+    CHECK(classic.nextState(true, 2));
+    CHECK(classic.nextState(true, 3));
+    CHECK(!classic.nextState(true, 4));
+    CHECK(classic.nextState(false, 3));
+    CHECK(!classic.nextState(false, 6));
+    CHECK(highlife.nextState(false, 6));
+    CHECK(highlife.nextState(false, 3));
+
+    const Rule& r = highlife;  // polymorphism: base reference
+    CHECK(r.nextState(false, 6));
+    CHECK(r.name() == "HighLife (B36/S23)");
+}
+
+void testGameUsesRule() {
+    Game game(5, 5, std::make_unique<HighLifeRule>());
+    CHECK(game.rule().name() == "HighLife (B36/S23)");
+}
+
+void testBoardFile() {
+    BoardData data = BoardFile::read("boards/test_blinker.txt");
+    CHECK(data.rows == 5);
+    CHECK(data.cols == 5);
+
+    Grid g(data.rows, data.cols);
+    BoardFile::apply(data, g);
+    CHECK(g.aliveCount() == 3);
+    CHECK(g.isAlive(1, 2));
+    CHECK(g.isAlive(2, 2));
+    CHECK(g.isAlive(3, 2));
+}
+
+void testBoardFileMissing() {
+    bool thrown = false;
+    try {
+        BoardFile::read("boards/does_not_exist.txt");
+    } catch (const std::runtime_error&) {
+        thrown = true;
+    }
+    CHECK(thrown);
+}
+
+void testToadPeriod2() {
+    Game game(10, 10);
+    Pattern::toad().placeOn(game.grid(), 3, 3);
+    Grid start = game.grid();
+    game.step();
+    CHECK(!(game.grid() == start));
+    game.step();
+    CHECK(game.grid() == start);
+}
+
+void testBeaconPeriod2() {
+    Game game(10, 10);
+    Pattern::beacon().placeOn(game.grid(), 3, 3);
+    Grid start = game.grid();
+    game.step();
+    CHECK(!(game.grid() == start));
+    game.step();
+    CHECK(game.grid() == start);
+}
+
+void testPulsarPeriod3() {
+    Game game(20, 20);
+    Pattern::pulsar().placeOn(game.grid(), 3, 3);
+    Grid start = game.grid();
+    game.step();
+    CHECK(!(game.grid() == start));
+    game.step();
+    game.step();
+    CHECK(game.grid() == start);
+}
+
 void testClear() {
     Grid g(5, 5);
     g.randomize(1.0);
@@ -106,6 +185,13 @@ int main() {
     testBlockIsStable();
     testGliderMoves();
     testLonelyCellDies();
+    testRules();
+    testGameUsesRule();
+    testBoardFile();
+    testBoardFileMissing();
+    testToadPeriod2();
+    testBeaconPeriod2();
+    testPulsarPeriod3();
     testClear();
 
     if (failures == 0)
