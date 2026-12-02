@@ -1,5 +1,7 @@
 # Conway's Game of Life (POO)
 
+**Group 2**
+
 An object-oriented C++ implementation of Conway's Game of Life, played in the terminal.
 
 ## Rules
