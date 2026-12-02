@@ -55,6 +55,20 @@ int Menu::chooseDelayMs() {
     return 30;
 }
 
+bool Menu::chooseWrap() {
+    std::cout << "Wrap around the edges? (y/n): ";
+    while (true) {
+        std::string answer;
+        if (!(std::cin >> answer)) {  // input closed (Ctrl+D / Ctrl+Z): stop cleanly
+            std::cout << "\nNo more input, bye.\n";
+            std::exit(0);
+        }
+        if (answer == "y" || answer == "Y") return true;
+        if (answer == "n" || answer == "N") return false;
+        std::cout << "Please type y or n: ";
+    }
+}
+
 int Menu::chooseMaxGenerations() {
     return askNumber("Maximum number of generations", 10, 5000);
 }
@@ -83,7 +97,21 @@ void Menu::setup(Game& game, int mode) {
     }
 }
 
+Game Menu::createGameFromFile(const std::string& path, bool wrap) {
+    BoardData data = BoardFile::read(path);  // throws if the file is wrong
+    Game game(data.rows, data.cols, std::make_unique<ClassicRule>());
+    game.grid().setWrap(wrap);
+    BoardFile::apply(data, game.grid());
+    return game;
+}
+
 Game Menu::createGame() {
+    std::string filePath;
+    return createGame(filePath);
+}
+
+Game Menu::createGame(std::string& filePath) {
+    filePath = "";
     std::unique_ptr<Rule> rule = chooseRule();
     int mode = chooseMode();
 
@@ -95,7 +123,9 @@ Game Menu::createGame() {
             try {
                 BoardData data = BoardFile::read(path);
                 Game game(data.rows, data.cols, std::move(rule));
+                game.grid().setWrap(chooseWrap());
                 BoardFile::apply(data, game.grid());
+                filePath = path;
                 return game;
             } catch (const std::exception& e) {
                 std::cout << "Error: " << e.what() << "\n";
@@ -107,6 +137,7 @@ Game Menu::createGame() {
     int cols = 40;
     chooseSize(rows, cols);
     Game game(rows, cols, std::move(rule));
+    game.grid().setWrap(chooseWrap());
     setup(game, mode);
     return game;
 }

@@ -2,22 +2,34 @@
 #include <iostream>
 #include <random>
 
-Grid::Grid(int rows, int cols)
-    : rows_(rows), cols_(cols),
+Grid::Grid(int rows, int cols, bool wrap)
+    : rows_(rows), cols_(cols), wrap_(wrap),
       cells_(rows, std::vector<bool>(cols, false)) {}
 
 int Grid::rows() const { return rows_; }
 int Grid::cols() const { return cols_; }
+bool Grid::wraps() const { return wrap_; }
+void Grid::setWrap(bool wrap) { wrap_ = wrap; }
 
+// With wrap, a position outside the board is moved back inside (-1 becomes rows_ - 1).
+// Without wrap, a position outside the board is dead and cannot be changed.
 bool Grid::isAlive(int r, int c) const {
-    r = ((r % rows_) + rows_) % rows_;
-    c = ((c % cols_) + cols_) % cols_;
+    if (wrap_) {
+        r = ((r % rows_) + rows_) % rows_;
+        c = ((c % cols_) + cols_) % cols_;
+    } else if (r < 0 || r >= rows_ || c < 0 || c >= cols_) {
+        return false;
+    }
     return cells_[r][c];
 }
 
 void Grid::setAlive(int r, int c, bool alive) {
-    r = ((r % rows_) + rows_) % rows_;
-    c = ((c % cols_) + cols_) % cols_;
+    if (wrap_) {
+        r = ((r % rows_) + rows_) % rows_;
+        c = ((c % cols_) + cols_) % cols_;
+    } else if (r < 0 || r >= rows_ || c < 0 || c >= cols_) {
+        return;
+    }
     cells_[r][c] = alive;
 }
 
@@ -26,6 +38,7 @@ int Grid::countNeighbors(int r, int c) const {
     for (int dr = -1; dr <= 1; dr++) {
         for (int dc = -1; dc <= 1; dc++) {
             if (dr == 0 && dc == 0) continue;
+            // isAlive() handles the borders: wrap-around, or "outside = dead".
             if (isAlive(r + dr, c + dc)) count++;
         }
     }

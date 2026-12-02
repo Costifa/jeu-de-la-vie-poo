@@ -67,3 +67,5 @@ Testing/
 .cache/
 game_gui.exe
 tests.exe
+# iteration files written by the console version
+*_out/

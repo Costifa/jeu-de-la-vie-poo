@@ -3,9 +3,12 @@
 #include "Grid.h"
 #include "Pattern.h"
 #include "Rule.h"
+#include <cstdio>
 #include <iostream>
 #include <memory>
 #include <stdexcept>
+#include <string>
+#include <vector>
 
 static int failures = 0;
 
@@ -16,6 +19,28 @@ static int failures = 0;
             failures++;                                                  \
         }                                                                \
     } while (0)
+
+// ---------- helpers ----------
+
+// Builds a grid from text: '#' = alive, '.' = dead. All lines must have the same length.
+Grid gridFromText(const std::vector<std::string>& lines, bool wrap = false) {
+    Grid g(static_cast<int>(lines.size()), static_cast<int>(lines[0].size()), wrap);
+    for (size_t r = 0; r < lines.size(); r++)
+        for (size_t c = 0; c < lines[r].size(); c++)
+            if (lines[r][c] == '#') g.setAlive(static_cast<int>(r), static_cast<int>(c), true);
+    return g;
+}
+
+// Runs the real Game for "iterations" generations, starting from "initial" with "rule",
+// and returns true if the result is exactly "expected".
+bool runAndCompare(const Grid& initial, const Grid& expected, int iterations, const Rule& rule) {
+    Game game(initial.rows(), initial.cols(), rule.clone());
+    game.grid() = initial;  // copies the cells and the wrap option
+    for (int i = 0; i < iterations; i++) game.step();
+    return game.grid() == expected;
+}
+
+// ---------- tests ----------
 
 void testGridBasics() {
     Grid g(5, 5);
@@ -28,7 +53,7 @@ void testGridBasics() {
 }
 
 void testWrapAround() {
-    Grid g(5, 5);
+    Grid g(5, 5, true);  // wrap-around option
     g.setAlive(-1, -1, true);
     CHECK(g.isAlive(4, 4));
     CHECK(g.isAlive(-1, -1));
@@ -137,6 +162,75 @@ void testBoardFileMissing() {
     CHECK(thrown);
 }
 
+void testBoardFileBadValue() {
+    bool thrown = false;
+    try {
+        BoardFile::read("boards/test_bad_value.txt");  // contains a 2
+    } catch (const std::runtime_error&) {
+        thrown = true;
+    }
+    CHECK(thrown);
+}
+
+void testBoardFileBadSize() {
+    bool thrown = false;
+    try {
+        BoardFile::read("boards/test_bad_size.txt");  // "0 5" on the first line
+    } catch (const std::runtime_error&) {
+        thrown = true;
+    }
+    CHECK(thrown);
+}
+
+void testBoardFileWriteAndRead() {
+    Grid g(4, 6);
+    g.setAlive(0, 0, true);
+    g.setAlive(1, 3, true);
+    g.setAlive(3, 5, true);
+    BoardFile::write(g, "test_write_tmp.txt");
+
+    BoardData data = BoardFile::read("test_write_tmp.txt");
+    CHECK(data.rows == 4);
+    CHECK(data.cols == 6);
+    Grid back(data.rows, data.cols);
+    BoardFile::apply(data, back);
+    CHECK(back == g);
+    std::remove("test_write_tmp.txt");
+}
+
+void testNoWrapBorders() {
+    Grid g(5, 5);  // default: no wrap-around
+    CHECK(!g.wraps());
+    g.setAlive(4, 4, true);
+    CHECK(g.countNeighbors(0, 0) == 0);  // the opposite corner is not a neighbour
+    CHECK(g.countNeighbors(3, 3) == 1);
+    CHECK(!g.isAlive(-1, -1));           // outside the board = dead
+    g.setAlive(-1, 2, true);             // ignored
+    CHECK(g.aliveCount() == 1);
+}
+
+void testGliderCornerWrapAndNoWrap() {
+    // A glider near the bottom-right corner of a 6x6 board, moved for 4 generations.
+    Game withWrap(6, 6);
+    withWrap.grid().setWrap(true);
+    Pattern::glider().placeOn(withWrap.grid(), 3, 3);
+    Game noWrap(6, 6);
+    Pattern::glider().placeOn(noWrap.grid(), 3, 3);
+    for (int i = 0; i < 4; i++) {
+        withWrap.step();
+        noWrap.step();
+    }
+
+    // With wrap the glider crosses the corner and keeps its 5 cells, one row and one column further.
+    Grid expected(6, 6, true);
+    Pattern::glider().placeOn(expected, 4, 4);
+    CHECK(withWrap.grid() == expected);
+    CHECK(withWrap.grid().aliveCount() == 5);
+
+    // Without wrap it hits the corner and becomes something else.
+    CHECK(!(noWrap.grid() == withWrap.grid()));
+}
+
 void testBoardFileBadRow() {
     bool thrown = false;
     try {
@@ -210,6 +304,116 @@ void testMaxAliveAtStart() {
     CHECK(game.maxAlive() == 3);
 }
 
+// The expected grids below were checked by hand: for each cell we counted its living
+// neighbours in the previous grid and applied B3/S23 (born with 3, survives with 2 or 3).
+
+void testCompareBlinker() {
+    ClassicRule classic;
+    Grid start = gridFromText({".....",
+                               ".....",
+                               ".###.",
+                               ".....",
+                               "....."});
+    // Middle cell: 2 neighbours, survives. Ends: 1 neighbour, die.
+    // Cells above and below the middle: 3 neighbours, born.
+    Grid after1 = gridFromText({".....",
+                                "..#..",
+                                "..#..",
+                                "..#..",
+                                "....."});
+    CHECK(runAndCompare(start, after1, 1, classic));
+    CHECK(runAndCompare(start, start, 2, classic));  // period 2: back to the start
+}
+
+void testCompareBlockStable() {
+    ClassicRule classic;
+    // Every block cell has 3 neighbours (survives), no dead cell has exactly 3 (no birth).
+    Grid block = gridFromText({"....",
+                               ".##.",
+                               ".##.",
+                               "...."});
+    CHECK(runAndCompare(block, block, 1, classic));
+    CHECK(runAndCompare(block, block, 5, classic));
+}
+
+void testCompareGlider() {
+    ClassicRule classic;
+    Grid start = gridFromText({"........",
+                               "..#.....",
+                               "...#....",
+                               ".###....",
+                               "........",
+                               "........",
+                               "........",
+                               "........"});
+    // After 4 generations the glider has the same shape, one row down and one column right.
+    Grid after4 = gridFromText({"........",
+                                "........",
+                                "...#....",
+                                "....#...",
+                                "..###...",
+                                "........",
+                                "........",
+                                "........"});
+    CHECK(runAndCompare(start, after4, 4, classic));
+}
+
+void testCompareEmptyStaysEmpty() {
+    ClassicRule classic;
+    HighLifeRule highlife;
+    Grid empty(6, 6);  // no living cell: no cell can have 3 (or 6) neighbours
+    CHECK(runAndCompare(empty, empty, 3, classic));
+    CHECK(runAndCompare(empty, empty, 3, highlife));
+}
+
+void testCompareOneByOne() {
+    ClassicRule classic;
+    Grid alive = gridFromText({"#"});
+    Grid dead = gridFromText({"."});
+    // A 1x1 board has no neighbour (outside the board is dead): the cell dies...
+    CHECK(runAndCompare(alive, dead, 1, classic));
+    // ...and a dead cell stays dead.
+    CHECK(runAndCompare(dead, dead, 1, classic));
+}
+
+void testCompareBordersNoWrap() {
+    ClassicRule classic;
+    // Blinker on the top border: the cell above the middle would be outside the board.
+    Grid top = gridFromText({".###.",
+                             ".....",
+                             "....."});
+    // (0,2) has 2 neighbours: survives. (0,1) and (0,3) have 1: die. (1,2) has 3: born.
+    Grid top1 = gridFromText({"..#..",
+                              "..#..",
+                              "....."});
+    // Each of the 2 cells has 1 neighbour: both die. No dead cell has 3: empty board.
+    Grid top2(3, 5);
+    CHECK(runAndCompare(top, top1, 1, classic));
+    CHECK(runAndCompare(top, top2, 2, classic));
+
+    // A block in a corner is still stable: outside cells are dead, so nothing is born there.
+    Grid corner = gridFromText({"##..",
+                                "##..",
+                                "....",
+                                "...."});
+    CHECK(runAndCompare(corner, corner, 3, classic));
+
+    // A glider moving into the bottom-right corner turns into a block after 4 generations.
+    Grid glider = gridFromText({"......",
+                                "......",
+                                "......",
+                                "....#.",
+                                ".....#",
+                                "...###"});
+    Grid block = gridFromText({"......",
+                               "......",
+                               "......",
+                               "......",
+                               "....##",
+                               "....##"});
+    CHECK(runAndCompare(glider, block, 4, classic));
+}
+
 int main() {
     testGridBasics();
     testWrapAround();
@@ -225,12 +429,23 @@ int main() {
     testBoardFileMissing();
     testBoardFileBadRow();
     testBoardFileTooFewRows();
+    testBoardFileBadValue();
+    testBoardFileBadSize();
+    testBoardFileWriteAndRead();
+    testNoWrapBorders();
+    testGliderCornerWrapAndNoWrap();
     testToadPeriod2();
     testBeaconPeriod2();
     testPulsarPeriod3();
     testMaxAlive();
     testClear();
     testMaxAliveAtStart();
+    testCompareBlinker();
+    testCompareBlockStable();
+    testCompareGlider();
+    testCompareEmptyStaysEmpty();
+    testCompareOneByOne();
+    testCompareBordersNoWrap();
 
     if (failures == 0)
         std::cout << "All tests passed.\n";
