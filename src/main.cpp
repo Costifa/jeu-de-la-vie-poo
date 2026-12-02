@@ -6,8 +6,9 @@
 
 int main() {
     Game game = Menu::createGame();
+    int delayMs = Menu::chooseDelayMs();
+    int maxGenerations = Menu::chooseMaxGenerations();
 
-    const int maxGenerations = 500;
     while (game.generation() < maxGenerations) {
         std::cout << "\033[H\033[J";
         std::cout << game.rule().name() << "  Generation " << game.generation()
@@ -15,7 +16,7 @@ int main() {
         game.grid().print();
         std::cout << std::flush;
 
-        std::this_thread::sleep_for(std::chrono::milliseconds(100));
+        std::this_thread::sleep_for(std::chrono::milliseconds(delayMs));
 
         Grid before = game.grid();
         game.step();
