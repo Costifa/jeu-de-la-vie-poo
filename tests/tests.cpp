@@ -89,6 +89,14 @@ void testLonelyCellDies() {
     CHECK(game.grid().aliveCount() == 0);
 }
 
+void testClear() {
+    Grid g(5, 5);
+    g.randomize(1.0);
+    CHECK(g.aliveCount() == 25);
+    g.clear();
+    CHECK(g.aliveCount() == 0);
+}
+
 int main() {
     testGridBasics();
     testWrapAround();
@@ -98,6 +106,7 @@ int main() {
     testBlockIsStable();
     testGliderMoves();
     testLonelyCellDies();
+    testClear();
 
     if (failures == 0)
         std::cout << "All tests passed.\n";

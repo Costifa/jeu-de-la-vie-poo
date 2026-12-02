@@ -63,3 +63,8 @@ void Grid::randomize(double density) {
         for (int c = 0; c < cols_; c++)
             cells_[r][c] = dist(rng) < density;
 }
+void Grid::clear() {
+    for (int r = 0; r < rows_; r++)
+        for (int c = 0; c < cols_; c++)
+            cells_[r][c] = false;
+}
