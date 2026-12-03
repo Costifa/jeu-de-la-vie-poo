@@ -6,8 +6,11 @@
 
 `Simulation` keeps a copy of the grid (`before`) and calls `Game::step()`. For each cell, `Game` asks `grid_` for the
 number of living neighbours (each `Cell` asks its `CellState`, a virtual call), then asks `rule_->nextState()` (virtual call)
-and writes the result in a copy `next`, which replaces `grid_` at the end. In the console version (`files_` exists), the generation is saved
-with `IterationFiles`. `updateState(before)` sets the state: `Extinct`, `Stable`, `LimitReached` or `Running`.
+and writes the result in a copy `next`, which replaces `grid_` at the end. When the board has 2500 cells or more,
+`Game::step()` splits row ranges between worker threads; each reads the current grid and writes only its own rows in
+`next`. The threads are joined before `grid_` is replaced. Smaller boards are computed on the calling thread. In the
+console version (`files_` exists), the generation is saved with `IterationFiles`. `updateState(before)` sets the state:
+`Extinct`, `Stable`, `LimitReached` or `Running`.
 
 ## 2. Start with a board file: `game.exe boards/glider.txt --torus`
 
