@@ -1,11 +1,17 @@
-#include "BoardFile.h"
-#include "Cell.h"
-#include "CellState.h"
-#include "Game.h"
-#include "Grid.h"
-#include "Pattern.h"
-#include "Rule.h"
+#include "donnees/BoardFile.h"
+#include "donnees/IterationFiles.h"
+#include "metier/BoardConverter.h"
+#include "metier/Cell.h"
+#include "metier/CellState.h"
+#include "metier/Game.h"
+#include "metier/GameFactory.h"
+#include "metier/Grid.h"
+#include "metier/Pattern.h"
+#include "metier/Rule.h"
+#include "metier/Simulation.h"
+#include "presentation/CommandLine.h"
 #include <cstdio>
+#include <filesystem>
 #include <iostream>
 #include <memory>
 #include <stdexcept>
@@ -66,7 +72,7 @@ void testCellStates() {
 
     Cell copy = cell;  // copying a cell copies its state
     CHECK(copy == cell);
-    copy.setState(DeadState::instance());
+    copy.setAlive(false);
     CHECK(!copy.isAlive());
     CHECK(!(copy == cell));
 }
@@ -173,8 +179,7 @@ void testBoardFile() {
     CHECK(data.rows == 5);
     CHECK(data.cols == 5);
 
-    Grid g(data.rows, data.cols);
-    BoardFile::apply(data, g);
+    Grid g = BoardConverter::toGrid(data, false);
     CHECK(g.aliveCount() == 3);
     CHECK(g.isAlive(1, 2));
     CHECK(g.isAlive(2, 2));
@@ -216,13 +221,12 @@ void testBoardFileWriteAndRead() {
     g.setAlive(0, 0, true);
     g.setAlive(1, 3, true);
     g.setAlive(3, 5, true);
-    BoardFile::write(g, "test_write_tmp.txt");
+    BoardFile::write(BoardConverter::toData(g), "test_write_tmp.txt");
 
     BoardData data = BoardFile::read("test_write_tmp.txt");
     CHECK(data.rows == 4);
     CHECK(data.cols == 6);
-    Grid back(data.rows, data.cols);
-    BoardFile::apply(data, back);
+    Grid back = BoardConverter::toGrid(data, false);
     CHECK(back == g);
     std::remove("test_write_tmp.txt");
 }
@@ -504,14 +508,13 @@ void testCompareObstacles() {
 void testObstacleFile() {
     // boards/test_obstacles.txt: 3 = alive obstacle, 2 = dead obstacle
     BoardData data = BoardFile::read("boards/test_obstacles.txt");
-    Grid g(data.rows, data.cols);
-    BoardFile::apply(data, g);
+    Grid g = BoardConverter::toGrid(data, false);
     CHECK(g.isObstacle(1, 2) && g.isAlive(1, 2));
     CHECK(g.isObstacle(2, 0) && !g.isAlive(2, 0));
     CHECK(!g.isObstacle(1, 1) && g.isAlive(1, 1));
 
     // Writing and reading again keeps the obstacles.
-    BoardFile::write(g, "tests_obstacles_tmp.txt");
+    BoardFile::write(BoardConverter::toData(g), "tests_obstacles_tmp.txt");
     BoardData again = BoardFile::read("tests_obstacles_tmp.txt");
     std::remove("tests_obstacles_tmp.txt");
     CHECK(again.cells == data.cells);
@@ -520,6 +523,162 @@ void testObstacleFile() {
     g.clear();
     CHECK(!g.isObstacle(1, 2));
     CHECK(g.aliveCount() == 0);
+}
+
+// ---------- tests added with the three-layer version ----------
+
+void testGridWrongSize() {
+    bool thrown = false;
+    try {
+        Grid g(0, 5);  // would make toInside() divide by zero with wrap
+    } catch (const std::invalid_argument&) {
+        thrown = true;
+    }
+    CHECK(thrown);
+
+    Grid g(3, 3);
+    thrown = false;
+    try {
+        g.cell(3, 0);  // outside the board
+    } catch (const std::out_of_range&) {
+        thrown = true;
+    }
+    CHECK(thrown);
+}
+
+void testGameNullRule() {
+    bool thrown = false;
+    try {
+        Game game(5, 5, nullptr);
+    } catch (const std::invalid_argument&) {
+        thrown = true;
+    }
+    CHECK(thrown);
+}
+
+void testGameFactory() {
+    GameSettings settings;
+    settings.mode = StartMode::Patterns;
+    settings.rows = 20;
+    settings.cols = 40;
+    settings.rule = RuleChoice::HighLife;
+    settings.wrap = true;
+    Game game = GameFactory::create(settings);
+    CHECK(game.grid().rows() == 20 && game.grid().cols() == 40);
+    CHECK(game.grid().wraps());
+    CHECK(game.grid().aliveCount() > 0);
+    CHECK(game.rule().name() == "HighLife (B36/S23)");
+
+    GameSettings file;
+    file.mode = StartMode::File;
+    file.filePath = "boards/test_blinker.txt";
+    Game fromFile = GameFactory::create(file);
+    CHECK(fromFile.grid().rows() == 5 && fromFile.grid().aliveCount() == 3);
+    CHECK(!fromFile.grid().wraps());
+
+    file.filePath = "boards/does_not_exist.txt";
+    bool thrown = false;
+    try {
+        GameFactory::create(file);
+    } catch (const std::runtime_error&) {
+        thrown = true;
+    }
+    CHECK(thrown);
+}
+
+void testSimulationStable() {
+    // A block never changes: the simulation stops after one generation.
+    Simulation sim(Game(gridFromText({"....",
+                                      ".##.",
+                                      ".##.",
+                                      "...."}), std::make_unique<ClassicRule>()), 100);
+    CHECK(sim.isRunning());
+    CHECK(sim.step());
+    CHECK(sim.state() == SimulationState::Stable);
+    CHECK(!sim.step());  // nothing more is computed
+    CHECK(sim.game().generation() == 1);
+}
+
+void testSimulationExtinct() {
+    Simulation sim(Game(gridFromText({"...",
+                                      ".#.",
+                                      "..."}), std::make_unique<ClassicRule>()), 100);
+    sim.step();
+    CHECK(sim.state() == SimulationState::Extinct);
+
+    Simulation empty(Game(3, 3), 100);  // empty from the start
+    CHECK(empty.state() == SimulationState::Extinct);
+}
+
+void testSimulationLimit() {
+    // A blinker never stops (period 2): the limit stops it.
+    Simulation sim(Game(gridFromText({".....",
+                                      "..#..",
+                                      "..#..",
+                                      "..#..",
+                                      "....."}), std::make_unique<ClassicRule>()), 7);
+    while (sim.isRunning()) sim.step();
+    CHECK(sim.state() == SimulationState::LimitReached);
+    CHECK(sim.game().generation() == 7);
+}
+
+void testSimulationGridChanged() {
+    Simulation sim(Game(gridFromText({"....",
+                                      ".##.",
+                                      ".##.",
+                                      "...."}), std::make_unique<ClassicRule>()), 100);
+    sim.step();
+    CHECK(sim.state() == SimulationState::Stable);
+    sim.game().grid().setAlive(0, 0, true);  // the player clicks a cell
+    sim.gridChanged();
+    CHECK(sim.isRunning());
+}
+
+void testSimulationWritesIterations() {
+    std::string folder = "test_iterations_tmp_out";
+    {
+        Simulation sim(Game(gridFromText({".....",
+                                          "..#..",
+                                          "..#..",
+                                          "..#..",
+                                          "....."}), std::make_unique<ClassicRule>()), 3, folder);
+        while (sim.isRunning()) sim.step();
+        CHECK(sim.outputFolder() == folder);
+    }
+    for (int i = 0; i <= 3; i++)
+        CHECK(std::filesystem::exists(folder + "/iteration_" + std::to_string(i) + ".txt"));
+    BoardData first = BoardFile::read(folder + "/iteration_1.txt");
+    CHECK(first.cells[2][1] == 1 && first.cells[2][2] == 1 && first.cells[2][3] == 1);
+    std::filesystem::remove_all(folder);
+    CHECK(IterationFiles::folderFor("boards/glider.txt") == "glider_out");
+}
+
+void testCommandLine() {
+    const char* none[] = {"game.exe"};
+    CommandLineOptions a = CommandLine::parse(1, none);
+    CHECK(a.filePath.empty() && !a.torus);
+
+    const char* file[] = {"game.exe", "boards/glider.txt", "--torus"};
+    CommandLineOptions b = CommandLine::parse(3, file);
+    CHECK(b.filePath == "boards/glider.txt" && b.torus);
+
+    const char* bad[] = {"game.exe", "--wrap"};
+    bool thrown = false;
+    try {
+        CommandLine::parse(2, bad);
+    } catch (const std::invalid_argument&) {
+        thrown = true;
+    }
+    CHECK(thrown);
+
+    const char* two[] = {"game.exe", "a.txt", "b.txt"};
+    thrown = false;
+    try {
+        CommandLine::parse(3, two);
+    } catch (const std::invalid_argument&) {
+        thrown = true;
+    }
+    CHECK(thrown);
 }
 
 int main() {
@@ -558,6 +717,15 @@ int main() {
     testObstacleCell();
     testCompareObstacles();
     testObstacleFile();
+    testGridWrongSize();
+    testGameNullRule();
+    testGameFactory();
+    testSimulationStable();
+    testSimulationExtinct();
+    testSimulationLimit();
+    testSimulationGridChanged();
+    testSimulationWritesIterations();
+    testCommandLine();
 
     if (failures == 0)
         std::cout << "All tests passed.\n";
