@@ -7,6 +7,6 @@ decision / merge nodes (diamonds) with guards in brackets, final nodes (circled 
 
 The program reads the arguments, then builds the game from the file (Classic rule) or with the menu. A wrong file stops the
 program with exit code 1 when it was given on the command line, and asks the path again in menu mode 3. Then the loop shows
-the grid, waits, and calls `Simulation::step()`, which saves `iteration_N.txt` when a file was loaded. The loop stops when
+the grid, waits, and calls `Simulation::step()`, which saves `iteration_N.txt` in the output folder (`glider_out/`, `random_out/` or `patterns_out/`). The loop stops when
 `Simulation` is no longer `Running`: no living cell (`Extinct`), same grid as before (`Stable`) or generation limit (`LimitReached`).
 `ConsoleView::printEnd` then prints why it stopped and the maximum number of living cells.

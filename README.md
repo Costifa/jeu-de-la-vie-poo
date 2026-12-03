@@ -31,12 +31,12 @@ and no file in `donnees/` includes `metier/`.
 | metier | `Cell` | One cell of the board; points to its state |
 | metier | `Grid` | The cells, neighbours (with or without wrap-around), obstacles, comparison |
 | metier | `Game` | Owns a `Grid` and a `Rule`, computes one generation (`step()`), keeps `maxAlive()` |
-| metier | `Simulation` | Runs a `Game` until it is empty, stable or at the generation limit; saves each generation when a file was loaded |
+| metier | `Simulation` | Runs a `Game` until it is empty, stable or at the generation limit; saves each generation in a folder (console version) |
 | metier | `GameSettings`, `GameFactory` | The player's choices, and the factory that builds a ready-to-play `Game` (random, patterns or file) |
 | metier | `BoardConverter` | `Grid` <-> `BoardData` |
 | metier | `Pattern` | Ready-made shapes (glider, blinker, lwss, block, toad, beacon, pulsar) |
 | donnees | `BoardFile`, `BoardData` | Reads / writes a board text file (numbers only, no `Grid`) |
-| donnees | `IterationFiles` | The `<name>_out/` folder and the `iteration_N.txt` files |
+| donnees | `IterationFiles` | The output folder (`glider_out/`, `random_out/`, `patterns_out/`) and the `iteration_N.txt` files |
 
 The UML diagrams (class, sequence, activity) are in [docs/](docs/).
 
@@ -48,7 +48,7 @@ The UML diagrams (class, sequence, activity) are in [docs/](docs/).
 - **State pattern**: a `Cell` changes behaviour by pointing to another `CellState`. States have no data, so one object per state is shared by all cells and copying a `Grid` stays simple. The obstacles were added this way: a new subclass `ObstacleState`, without changing `Game` or the rules.
 - **Abstract classes and virtual methods**: `Rule` and `CellState` cannot be instantiated.
 - **Virtual copy**: `Rule::clone()` gives a new copy of a rule (used by the tests).
-- **Composition**: `Game` owns a `Grid` and a `Rule` (`std::unique_ptr`); `Simulation` owns a `Game` and, when a file was loaded, an `IterationFiles`.
+- **Composition**: `Game` owns a `Grid` and a `Rule` (`std::unique_ptr`); `Simulation` owns a `Game` and, in the console version, an `IterationFiles`.
 - **Operator overloading**: `Grid::operator==`.
 - **Static factory methods**: `Pattern::glider()` and similar, `GameFactory::create(settings)`.
 - **Three layers**: `Grid`, `Game`, `Rule` and `Simulation` do not know the console, SFML or the text files. Only `ConsoleView` prints, only `SettingsScreen` and `Renderer` use SFML, and only `BoardFile` / `IterationFiles` touch the files.
@@ -103,7 +103,7 @@ With a file, the program uses the Classic rule and skips the rule, mode and size
 
 ### Output files (console version)
 
-When a board file is loaded (on the command line or with mode 3), the console version also writes every iteration in a folder named after the file: `boards/glider.txt` gives `glider_out/iteration_0.txt` (initial board), `iteration_1.txt`, `iteration_2.txt`, ... in the same format as the input file. Old `iteration_*.txt` files in that folder are removed at the start. The folder is created in the current directory.
+Every console run writes each iteration to files. With a board file (on the command line or with mode 3) the folder is named after the file: `boards/glider.txt` gives `glider_out/iteration_0.txt` (initial board), `iteration_1.txt`, `iteration_2.txt`, ... A random board is saved in `random_out/` and the patterns in `patterns_out/`. The files use the same format as the input file (`rows cols`, then 0 and 1). Old `iteration_*.txt` files in that folder are removed at the start. The folder is created in the current directory.
 
 ### Start without arguments (console menu)
 

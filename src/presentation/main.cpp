@@ -29,6 +29,17 @@ Game buildGame(const CommandLineOptions& options, GameSettings& settings) {
     return GameFactory::create(settings);  // throws if the file is wrong
 }
 
+// The console version saves every run: boards/glider.txt -> glider_out/,
+// a random board -> random_out/, the patterns -> patterns_out/.
+std::string outputFolder(const GameSettings& settings) {
+    switch (settings.mode) {
+        case StartMode::File:     return IterationFiles::folderFor(settings.filePath);
+        case StartMode::Random:   return "random_out";
+        case StartMode::Patterns: return "patterns_out";
+    }
+    return "game_out";
+}
+
 }  // namespace
 
 int main(int argc, char* argv[]) {
@@ -39,10 +50,8 @@ int main(int argc, char* argv[]) {
         int delayMs = Menu::chooseDelayMs();
         int maxGenerations = Menu::chooseMaxGenerations();
 
-        // When a board file is loaded, each generation is saved in <file name>_out/.
-        std::string folder;
-        if (settings.mode == StartMode::File) folder = IterationFiles::folderFor(settings.filePath);
-        Simulation simulation(std::move(game), maxGenerations, folder);
+        // Each generation is saved in a folder (iteration_0.txt, iteration_1.txt, ...).
+        Simulation simulation(std::move(game), maxGenerations, outputFolder(settings));
 
         ConsoleView::show(simulation);
         while (simulation.isRunning()) {
