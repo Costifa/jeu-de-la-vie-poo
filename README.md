@@ -23,7 +23,8 @@ and no file in `donnees/` includes `metier/`.
 | presentation | `CommandLine` | Reads `argv`: the board file and `--torus` (unknown option -> exception) |
 | presentation | `Menu` | Asks the questions and checks the answers, fills `GameSettings`, asks `GameFactory` to build the game |
 | presentation | `ConsoleView` | Prints the game in the terminal (the only class that prints the grid) |
-| presentation | `Renderer` | Draws the grid in an SFML window, mouse and keyboard (the only class that knows SFML) |
+| presentation | `SettingsScreen` | Settings window shown before the game (SFML): buttons, file path box, Play; asks `GameFactory` to build the game and shows its errors |
+| presentation | `Renderer` | Draws the grid in an SFML window, mouse and keyboard |
 | presentation | `main.cpp`, `main_gui.cpp` | Only connect the layers: build the game, call `Simulation::step()`, display |
 | metier | `Rule`, `ClassicRule`, `HighLifeRule` | Abstract rule and the two rule sets (Strategy) |
 | metier | `CellState`, `AliveState`, `DeadState`, `ObstacleState` | State of a cell (State pattern, one shared object per state) |
@@ -50,7 +51,7 @@ The UML diagrams (class, sequence, activity) are in [docs/](docs/).
 - **Composition**: `Game` owns a `Grid` and a `Rule` (`std::unique_ptr`); `Simulation` owns a `Game` and, when a file was loaded, an `IterationFiles`.
 - **Operator overloading**: `Grid::operator==`.
 - **Static factory methods**: `Pattern::glider()` and similar, `GameFactory::create(settings)`.
-- **Three layers**: `Grid`, `Game`, `Rule` and `Simulation` do not know the console, SFML or the text files. Only `ConsoleView` prints, only `Renderer` uses SFML, and only `BoardFile` / `IterationFiles` touch the files.
+- **Three layers**: `Grid`, `Game`, `Rule` and `Simulation` do not know the console, SFML or the text files. Only `ConsoleView` prints, only `SettingsScreen` and `Renderer` use SFML, and only `BoardFile` / `IterationFiles` touch the files.
 - **Exceptions**: wrong file (`std::runtime_error`), wrong argument or size (`std::invalid_argument`), input closed (`InputClosed`), all caught in `main`.
 
 ## Input file format
@@ -98,21 +99,30 @@ make run ARGS="boards/glider.txt"
 ```
 
 With a file, the program uses the Classic rule and skips the rule, mode and size questions. It still asks for the speed and the maximum number of generations. If the file cannot be read, it prints the error and exits with code 1.
-`game_gui.exe` accepts the same arguments.
+`game_gui.exe` accepts the same arguments: they fill the settings screen (File mode, the path, and Yes for wrap with `--torus`); the player still clicks Play.
 
 ### Output files (console version)
 
 When a board file is loaded (on the command line or with mode 3), the console version also writes every iteration in a folder named after the file: `boards/glider.txt` gives `glider_out/iteration_0.txt` (initial board), `iteration_1.txt`, `iteration_2.txt`, ... in the same format as the input file. Old `iteration_*.txt` files in that folder are removed at the start. The folder is created in the current directory.
 
-### Start without arguments (menu)
+### Start without arguments (console menu)
 
-At start, choose a rule, then 1 for a random board, 2 for the patterns or 3 to load a board from a file.
+In the console version, at start, choose a rule, then 1 for a random board, 2 for the patterns or 3 to load a board from a file.
 Then answer `y` or `n` to "Wrap around the edges?".
 For modes 1 and 2 the program asks for the board size (5-50 rows, 5-80 columns); in mode 3 the size comes from the file.
 Then the program asks for the delay between generations (speed) and the maximum number of generations.
+The console shows the board with `1` (alive) and `0` (dead), the same values as the board files (`3` / `2` for obstacles).
 The console header and the window title show the current generation, the alive count and the maximum alive count (`Max alive`).
 The console program stops when the board is empty, stops changing, or reaches the generation limit.
 The window stops computing when the board stops changing (`[STABLE]` in the title) or at the limit; if the player changes the board, it starts again.
+
+### Settings screen (window version)
+
+`game_gui.exe` asks nothing in the terminal. It first opens a settings window: rule (Classic / HighLife), start mode
+(Random / Patterns / File), board file path (click on the box and type), rows and columns (`-` / `+` buttons, 5-50 and 5-80,
+not used in File mode), wrap around (No / Yes), speed (300 / 100 / 30 ms) and maximum generations (10-5000).
+Click **PLAY** or press Enter. If the file cannot be read, the error is shown in red on the same screen and the player can fix the path.
+Closing this window quits the program.
 
 ## Window controls
 
@@ -141,13 +151,14 @@ The 44 tests cover the grid (with and without wrap-around), the rules, reading a
 ## Project structure
 
 ```
-include/presentation/   CommandLine.h, Menu.h, ConsoleView.h, Renderer.h
+include/presentation/   CommandLine.h, Menu.h, ConsoleView.h, Renderer.h, SettingsScreen.h
 include/metier/         CellState.h, Cell.h, Grid.h, Rule.h, Game.h, Pattern.h,
                         GameSettings.h, GameFactory.h, BoardConverter.h, Simulation.h
 include/donnees/        BoardFile.h, IterationFiles.h
 src/<same folders>/     matching .cpp files, src/presentation/main.cpp (console) and main_gui.cpp (window)
 tests/                  tests.cpp
 boards/                 example board files
+assets/fonts/           DejaVuSans.ttf, the font of the settings screen (free license in the same folder)
 docs/                   UML diagrams (PNG) with their explanation
 Makefile                build commands
 ```

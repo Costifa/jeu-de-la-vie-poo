@@ -7,7 +7,7 @@ class CellState {
 public:
     virtual ~CellState() = default;
     virtual bool isAlive() const = 0;
-    virtual char symbol() const = 0;  // character used in the console
+    virtual char symbol() const = 0;  // character shown in the console: 1 alive, 0 dead (2 / 3 obstacles)
     // An obstacle keeps its state for the whole game (bonus).
     virtual bool isObstacle() const { return false; }
 };

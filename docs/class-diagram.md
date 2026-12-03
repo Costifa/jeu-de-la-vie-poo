@@ -19,6 +19,7 @@ Types are written after the name (`name : type`). An attribute drawn as an assoc
   and one `Rule` (`unique_ptr`); a `Grid` is made of `rows x cols` `Cell` objects.
 - Association: each `Cell` points to one shared `CellState` (not a composition: states are shared and not deleted with the cell).
 - Dependencies (dashed): `GameFactory` creates the `Game` and uses `Pattern`, `BoardConverter` and `BoardFile`;
-  `Menu` uses `GameFactory`; `ConsoleView` shows a `Simulation`; `Renderer` draws and edits a `Grid`.
+  `Menu` and `SettingsScreen` use `GameFactory`; `ConsoleView` shows a `Simulation`; `Renderer` draws and edits a `Grid`.
+- Composition: `SettingsScreen` owns one `GuiSettings` (`s_`), which holds one `GameSettings` (`game`) plus the speed and the generation limit.
 
 The architecture overview is in [uml/architecture.png](uml/architecture.png).

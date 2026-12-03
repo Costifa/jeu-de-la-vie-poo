@@ -58,10 +58,10 @@ bool runAndCompare(const Grid& initial, const Grid& expected, int iterations, co
 void testCellStates() {
     Cell cell;  // a new cell is dead
     CHECK(!cell.isAlive());
-    CHECK(cell.symbol() == '.');
+    CHECK(cell.symbol() == '0');
     cell.setAlive(true);
     CHECK(cell.isAlive());
-    CHECK(cell.symbol() == '#');
+    CHECK(cell.symbol() == '1');
     CHECK(&cell.state() == &AliveState::instance());  // shared state object
 
     // Polymorphism: the same call through a CellState reference gives different answers.
@@ -454,7 +454,7 @@ void testObstacleCell() {
     cell.setObstacle(true);
     CHECK(cell.isObstacle());
     CHECK(cell.isAlive());
-    CHECK(cell.symbol() == '@');
+    CHECK(cell.symbol() == '3');
     cell.setAlive(false);  // an obstacle never changes
     CHECK(cell.isAlive());
     cell.removeObstacle();  // back to a normal alive cell
@@ -467,7 +467,7 @@ void testObstacleCell() {
     const CellState& deadObstacle = ObstacleState::dead();
     CHECK(!deadObstacle.isAlive());
     CHECK(deadObstacle.isObstacle());
-    CHECK(deadObstacle.symbol() == 'x');
+    CHECK(deadObstacle.symbol() == '2');
     CHECK(!AliveState::instance().isObstacle());
 }
 

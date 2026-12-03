@@ -1,28 +1,19 @@
-#include "metier/GameFactory.h"
 #include "metier/Simulation.h"
 #include "presentation/CommandLine.h"
-#include "presentation/Menu.h"
 #include "presentation/Renderer.h"
+#include "presentation/SettingsScreen.h"
 #include <exception>
 #include <iostream>
+#include <optional>
 #include <string>
 
 // Window version (SFML). The rules of the game and the stop conditions are in the
 // business layer (Simulation); this file only connects it to the Renderer.
 //
-// Usage:  game_gui.exe                         -> menu (rule, mode, size, wrap...)
-//         game_gui.exe boards/glider.txt         -> board from the file, Classic rule
+// Usage:  game_gui.exe                          -> settings screen in the window
+//         game_gui.exe boards/glider.txt         -> same screen, file mode already chosen
 //         game_gui.exe boards/glider.txt --torus -> same, with the edges connected
 namespace {
-
-Game buildGame(const CommandLineOptions& options) {
-    GameSettings settings;
-    if (options.filePath.empty()) return Menu::createGame(settings);
-    settings.mode = StartMode::File;
-    settings.filePath = options.filePath;
-    settings.wrap = options.torus;
-    return GameFactory::create(settings);  // throws if the file is wrong
-}
 
 std::string stateText(const Simulation& simulation, bool paused) {
     switch (simulation.state()) {
@@ -39,17 +30,26 @@ std::string stateText(const Simulation& simulation, bool paused) {
 int main(int argc, char* argv[]) {
     try {
         CommandLineOptions options = CommandLine::parse(argc, argv);
-        Game game = buildGame(options);
-        int delayMs = Menu::chooseDelayMs();
-        int maxGenerations = Menu::chooseMaxGenerations();
-        Simulation simulation(std::move(game), maxGenerations);  // no iteration files here
+
+        // The settings are chosen in the window, before the game (no question in the terminal).
+        GuiSettings settings;
+        if (!options.filePath.empty()) {  // a file on the command line fills the screen
+            settings.game.mode = StartMode::File;
+            settings.game.filePath = options.filePath;
+            settings.game.wrap = options.torus;
+        }
+        SettingsScreen screen(settings);
+        std::optional<Game> game = screen.run(settings);
+        if (!game) return 0;  // the player closed the settings window
+
+        Simulation simulation(std::move(*game), settings.maxGenerations);  // no iteration files here
 
         // Smaller cells for big boards so the window fits on the screen.
         const Grid& grid = simulation.game().grid();
         int cellSize = 25;
         while (cellSize > 5 && (grid.cols() * cellSize > 1200 || grid.rows() * cellSize > 750))
             cellSize--;
-        Renderer renderer(grid.rows(), grid.cols(), cellSize, delayMs);
+        Renderer renderer(grid.rows(), grid.cols(), cellSize, settings.delayMs);
         std::cout << "Controls: " << Renderer::controlsHelp() << "\n";
 
         sf::Clock clock;  // time since the last generation
@@ -72,9 +72,6 @@ int main(int argc, char* argv[]) {
                               Renderer::controlsHelp());
             renderer.draw(g.grid());
         }
-        return 0;
-    } catch (const InputClosed&) {
-        std::cout << "\nNo more input, bye.\n";
         return 0;
     } catch (const std::exception& e) {
         std::cerr << "Error: " << e.what() << "\n";
