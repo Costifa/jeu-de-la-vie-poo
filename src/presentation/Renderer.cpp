@@ -42,6 +42,7 @@ bool Renderer::handleClick(Grid& grid, sf::Mouse::Button button, int x, int y) {
     if (r < 0 || r >= grid.rows() || c < 0 || c >= grid.cols()) return false;
 
     if (button == sf::Mouse::Button::Left) {
+        if (grid.isObstacle(r, c)) return false;
         grid.setAlive(r, c, !grid.isAlive(r, c));  // does nothing on an obstacle
         return true;
     }

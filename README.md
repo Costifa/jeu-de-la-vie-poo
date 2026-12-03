@@ -2,6 +2,8 @@
 
 **Group 2**
 
+**Teacher:** maryam-cesi was added to the repository.
+
 An object-oriented C++ implementation of Conway's Game of Life with a console mode and an SFML graphical window.
 
 ## Rules
@@ -14,9 +16,10 @@ An object-oriented C++ implementation of Conway's Game of Life with a console mo
 ## Architecture (three layers)
 
 The code is split in three layers, one folder each in `include/` and `src/`.
-A layer only uses the layer below it: **presentation -> metier (business) -> donnees (data)**.
-The includes show it: `#include "metier/Grid.h"`. No file in `metier/` includes `presentation/`,
-and no file in `donnees/` includes `metier/`.
+Dependencies flow **presentation -> metier (business) -> donnees (data)**. The business layer
+uses the data layer to read boards (`GameFactory` calls `BoardFile`) and write iteration files
+(`Simulation` uses `IterationFiles`). No file in `metier/` includes `presentation/`, and no file
+in `donnees/` includes `metier/`.
 
 | Layer | Class | Role |
 |-------|-------|------|
@@ -51,7 +54,7 @@ The UML diagrams (class, sequence, activity) are in [docs/](docs/).
 - **Composition**: `Game` owns a `Grid` and a `Rule` (`std::unique_ptr`); `Simulation` owns a `Game` and, in the console version, an `IterationFiles`.
 - **Operator overloading**: `Grid::operator==`.
 - **Static factory methods**: `Pattern::glider()` and similar, `GameFactory::create(settings)`.
-- **Three layers**: `Grid`, `Game`, `Rule` and `Simulation` do not know the console, SFML or the text files. Only `ConsoleView` prints, only `SettingsScreen` and `Renderer` use SFML, and only `BoardFile` / `IterationFiles` touch the files.
+- **Three layers**: the business layer does not depend on the console or SFML. It uses `BoardFile` to read boards and `IterationFiles` to write iteration files; only `BoardFile` / `IterationFiles` access the filesystem. Only `ConsoleView` prints, and only `SettingsScreen` / `Renderer` use SFML.
 - **Exceptions**: wrong file (`std::runtime_error`), wrong argument or size (`std::invalid_argument`), input closed (`InputClosed`), all caught in `main`.
 
 ## Input file format
@@ -65,9 +68,9 @@ The UML diagrams (class, sequence, activity) are in [docs/](docs/).
 0 0 0 0 0 0 0 0 0 0
 ```
 
-The first line is `rows cols`. Then there are `rows` lines with `cols` values separated by spaces: `1` is a living cell and `0` a dead cell. Empty lines are ignored. Examples are in `boards/`.
+The first line is `rows cols`. Then there are `rows` lines with `cols` values separated by spaces. Normal boards use `0` for dead cells and `1` for living cells. Empty lines are ignored. Examples are in `boards/`.
 
-Bonus: `2` is a dead obstacle and `3` an alive obstacle. Obstacles never change (see `boards/test_obstacles.txt`).
+Obstacle boards additionally use `2` for a dead obstacle and `3` for a living obstacle. Obstacles never change (see `boards/test_obstacles.txt`).
 
 `BoardFile::read` stops with a clear error (`std::runtime_error`) when:
 
@@ -103,7 +106,7 @@ With a file, the program uses the Classic rule and skips the mode and size quest
 
 ### Output files (console version)
 
-Every console run writes each iteration to files. With a board file (on the command line or with mode 3) the folder is named after the file: `boards/glider.txt` gives `glider_out/iteration_0.txt` (initial board), `iteration_1.txt`, `iteration_2.txt`, ... A random board is saved in `random_out/` and the patterns in `patterns_out/`. The files use the same format as the input file (`rows cols`, then 0 and 1). Old `iteration_*.txt` files in that folder are removed at the start. The folder is created in the current directory.
+Every console run writes each iteration to files. With a board file (on the command line or with mode 3) the folder is named after the file: `boards/glider.txt` gives `glider_out/iteration_0.txt` (initial board), `iteration_1.txt`, `iteration_2.txt`, ... A random board is saved in `random_out/` and the patterns in `patterns_out/`. The files use the same format as the input file (`rows cols`, then cell values separated by spaces): normal boards use 0 and 1, while obstacle boards preserve 2 and 3. Old `iteration_*.txt` files in that folder are removed at the start. The folder is created in the current directory.
 
 ### Start without arguments (console menu)
 
