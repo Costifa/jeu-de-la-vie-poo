@@ -9,7 +9,7 @@
 
 // Everything the player chooses before the game starts (window version).
 struct GuiSettings {
-    GameSettings game;          // rule, mode, size, wrap, file
+    GameSettings game;          // mode, size, wrap, file
     int delayMs = 100;          // speed
     int maxGenerations = 500;   // limit
 };

@@ -15,12 +15,11 @@ public:
 // It does not build the board itself: it fills GameSettings and gives them to GameFactory.
 class Menu {
 public:
-    // Asks the rule, the mode, the file or the size, and the wrap option, then builds the
+    // Asks the mode, the file or the size, and the wrap option, then builds the
     // game with GameFactory. In file mode, asks the path again while the file is wrong.
     // settings receives the answers (settings.filePath is the loaded file in file mode).
     static Game createGame(GameSettings& settings);
 
-    static RuleChoice chooseRule();
     static StartMode chooseMode();
     static void chooseSize(int& rows, int& cols);
     static bool chooseWrap();

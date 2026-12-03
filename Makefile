@@ -12,7 +12,7 @@
 #   presentation -> metier (business) -> donnees (data)
 
 CXX      = g++
-CXXFLAGS = -std=c++17 -Wall -Wextra -Iinclude
+CXXFLAGS = -std=c++17 -Wall -Wextra -pthread -Iinclude
 SFML     = -lsfml-graphics -lsfml-window -lsfml-system
 
 # Data layer: files only

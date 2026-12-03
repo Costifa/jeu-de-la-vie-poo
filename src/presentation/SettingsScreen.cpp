@@ -146,10 +146,7 @@ void SettingsScreen::draw() {
     float y = 70.f;
 
     label("Rule", kLeft, y + 6.f);
-    button("Classic B3/S23", kRight, y, 200.f, g.rule == RuleChoice::Classic, true,
-           [&g] { g.rule = RuleChoice::Classic; });
-    button("HighLife B36/S23", kRight + 210.f, y, 200.f, g.rule == RuleChoice::HighLife, true,
-           [&g] { g.rule = RuleChoice::HighLife; });
+    label("Conway B3/S23 (born with 3, survives with 2 or 3)", kRight, y + 6.f, 18, sf::Color(200, 200, 200));
     y += kRowHeight;
 
     label("Start mode", kLeft, y + 6.f);

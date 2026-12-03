@@ -13,7 +13,7 @@ Types are written after the name (`name : type`). An attribute drawn as an assoc
 ![Class diagram - presentation and data layers](uml/class-diagram-presentation-donnees.png)
 
 **Explanation.**
-- Generalisation: `ClassicRule` and `HighLifeRule` inherit from the abstract `Rule`; `AliveState`, `DeadState`
+- Generalisation: `ClassicRule` inherits from the abstract `Rule` (another rule could be added the same way); `AliveState`, `DeadState`
   and `ObstacleState` inherit from the abstract `CellState`; `InputClosed` inherits from `std::runtime_error`.
 - Composition (filled diamond): `Simulation` owns one `Game` and 0..1 `IterationFiles`; `Game` owns one `Grid`
   and one `Rule` (`unique_ptr`); a `Grid` is made of `rows x cols` `Cell` objects.

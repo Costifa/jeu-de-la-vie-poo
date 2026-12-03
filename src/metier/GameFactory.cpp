@@ -1,17 +1,13 @@
 #include "metier/GameFactory.h"
 #include "donnees/BoardFile.h"
+#include "donnees/IterationFiles.h"
 #include "metier/BoardConverter.h"
 #include "metier/Pattern.h"
-
-std::unique_ptr<Rule> GameFactory::makeRule(RuleChoice choice) {
-    if (choice == RuleChoice::HighLife) return std::make_unique<HighLifeRule>();
-    return std::make_unique<ClassicRule>();
-}
 
 Game GameFactory::create(const GameSettings& settings) {
     if (settings.mode == StartMode::File) {
         BoardData data = BoardFile::read(settings.filePath);  // throws if the file is wrong
-        return Game(BoardConverter::toGrid(data, settings.wrap), makeRule(settings.rule));
+        return Game(BoardConverter::toGrid(data, settings.wrap), std::make_unique<ClassicRule>());
     }
 
     Grid grid(settings.rows, settings.cols, settings.wrap);
@@ -19,7 +15,16 @@ Game GameFactory::create(const GameSettings& settings) {
         grid.randomize(0.3);
     else
         placePatterns(grid);
-    return Game(grid, makeRule(settings.rule));
+    return Game(grid, std::make_unique<ClassicRule>());
+}
+
+std::string GameFactory::outputFolder(const GameSettings& settings) {
+    switch (settings.mode) {
+        case StartMode::File:     return IterationFiles::folderFor(settings.filePath);
+        case StartMode::Random:   return "random_out";
+        case StartMode::Patterns: return "patterns_out";
+    }
+    return "game_out";
 }
 
 void GameFactory::placePatterns(Grid& grid) {

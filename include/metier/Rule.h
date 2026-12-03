@@ -17,10 +17,3 @@ public:
     std::string name() const override;
     std::unique_ptr<Rule> clone() const override;
 };
-
-class HighLifeRule : public Rule {
-public:
-    bool nextState(bool alive, int neighbors) const override;
-    std::string name() const override;
-    std::unique_ptr<Rule> clone() const override;
-};
