@@ -2,14 +2,6 @@
 #include "metier/GameFactory.h"
 #include <iostream>
 
-RuleChoice Menu::chooseRule() {
-    std::cout << "Choose a rule set:\n";
-    std::cout << "  1 - Classic Conway (B3/S23)\n";
-    std::cout << "  2 - HighLife (B36/S23)\n";
-    int choice = askNumber("Your choice", 1, 2);
-    return choice == 1 ? RuleChoice::Classic : RuleChoice::HighLife;
-}
-
 StartMode Menu::chooseMode() {
     std::cout << "Choose a mode:\n";
     std::cout << "  1 - Random board\n";
@@ -75,7 +67,6 @@ int Menu::chooseMaxGenerations() {
 
 Game Menu::createGame(GameSettings& settings) {
     settings = GameSettings();
-    settings.rule = chooseRule();
     settings.mode = chooseMode();
 
     if (settings.mode != StartMode::File) {

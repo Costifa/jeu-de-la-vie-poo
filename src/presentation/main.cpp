@@ -1,4 +1,3 @@
-#include "donnees/IterationFiles.h"
 #include "metier/GameFactory.h"
 #include "metier/Simulation.h"
 #include "presentation/CommandLine.h"
@@ -14,7 +13,7 @@
 //   presentation (CommandLine, Menu, ConsoleView) -> business (GameFactory, Simulation)
 //   -> data (BoardFile, IterationFiles, used by the business layer).
 //
-// Usage:  game.exe                          -> menu (rule, mode, size, wrap...)
+// Usage:  game.exe                          -> menu (mode, size, wrap...)
 //         game.exe boards/glider.txt         -> board from the file, Classic rule
 //         game.exe boards/glider.txt --torus -> same, with the edges connected
 namespace {
@@ -23,21 +22,9 @@ namespace {
 Game buildGame(const CommandLineOptions& options, GameSettings& settings) {
     if (options.filePath.empty()) return Menu::createGame(settings);
     settings.mode = StartMode::File;
-    settings.rule = RuleChoice::Classic;
     settings.filePath = options.filePath;
     settings.wrap = options.torus;
     return GameFactory::create(settings);  // throws if the file is wrong
-}
-
-// The console version saves every run: boards/glider.txt -> glider_out/,
-// a random board -> random_out/, the patterns -> patterns_out/.
-std::string outputFolder(const GameSettings& settings) {
-    switch (settings.mode) {
-        case StartMode::File:     return IterationFiles::folderFor(settings.filePath);
-        case StartMode::Random:   return "random_out";
-        case StartMode::Patterns: return "patterns_out";
-    }
-    return "game_out";
 }
 
 }  // namespace
@@ -51,7 +38,7 @@ int main(int argc, char* argv[]) {
         int maxGenerations = Menu::chooseMaxGenerations();
 
         // Each generation is saved in a folder (iteration_0.txt, iteration_1.txt, ...).
-        Simulation simulation(std::move(game), maxGenerations, outputFolder(settings));
+        Simulation simulation(std::move(game), maxGenerations, GameFactory::outputFolder(settings));
 
         ConsoleView::show(simulation);
         while (simulation.isRunning()) {

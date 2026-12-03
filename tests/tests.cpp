@@ -155,23 +155,21 @@ void testLonelyCellDies() {
 
 void testRules() {
     ClassicRule classic;
-    HighLifeRule highlife;
     CHECK(classic.nextState(true, 2));
     CHECK(classic.nextState(true, 3));
     CHECK(!classic.nextState(true, 4));
     CHECK(classic.nextState(false, 3));
     CHECK(!classic.nextState(false, 6));
-    CHECK(highlife.nextState(false, 6));
-    CHECK(highlife.nextState(false, 3));
+    CHECK(!classic.nextState(false, 2));
 
-    const Rule& r = highlife;  // polymorphism: base reference
-    CHECK(r.nextState(false, 6));
-    CHECK(r.name() == "HighLife (B36/S23)");
+    const Rule& r = classic;  // polymorphism: base reference
+    CHECK(r.nextState(false, 3));
+    CHECK(r.name() == "Classic (B3/S23)");
 }
 
 void testGameUsesRule() {
-    Game game(5, 5, std::make_unique<HighLifeRule>());
-    CHECK(game.rule().name() == "HighLife (B36/S23)");
+    Game game(5, 5, std::make_unique<ClassicRule>());
+    CHECK(game.rule().name() == "Classic (B3/S23)");
 }
 
 void testBoardFile() {
@@ -393,10 +391,8 @@ void testCompareGlider() {
 
 void testCompareEmptyStaysEmpty() {
     ClassicRule classic;
-    HighLifeRule highlife;
-    Grid empty(6, 6);  // no living cell: no cell can have 3 (or 6) neighbours
+    Grid empty(6, 6);  // no living cell: no cell can have 3 neighbours
     CHECK(runAndCompare(empty, empty, 3, classic));
-    CHECK(runAndCompare(empty, empty, 3, highlife));
 }
 
 void testCompareOneByOne() {
@@ -561,13 +557,12 @@ void testGameFactory() {
     settings.mode = StartMode::Patterns;
     settings.rows = 20;
     settings.cols = 40;
-    settings.rule = RuleChoice::HighLife;
     settings.wrap = true;
     Game game = GameFactory::create(settings);
     CHECK(game.grid().rows() == 20 && game.grid().cols() == 40);
     CHECK(game.grid().wraps());
     CHECK(game.grid().aliveCount() > 0);
-    CHECK(game.rule().name() == "HighLife (B36/S23)");
+    CHECK(game.rule().name() == "Classic (B3/S23)");
 
     GameSettings file;
     file.mode = StartMode::File;
@@ -575,6 +570,8 @@ void testGameFactory() {
     Game fromFile = GameFactory::create(file);
     CHECK(fromFile.grid().rows() == 5 && fromFile.grid().aliveCount() == 3);
     CHECK(!fromFile.grid().wraps());
+    CHECK(GameFactory::outputFolder(file) == "test_blinker_out");
+    CHECK(GameFactory::outputFolder(settings) == "patterns_out");
 
     file.filePath = "boards/does_not_exist.txt";
     bool thrown = false;
@@ -681,6 +678,20 @@ void testCommandLine() {
     CHECK(thrown);
 }
 
+// Big board (60 x 80 = 4800 cells): Game::step shares the rows between threads.
+// Ten gliders spread over all the rows must give exactly the same result as on
+// small boards: after 4 generations each glider is 1 row lower and 1 column to the right.
+void testParallelStep() {
+    Grid start(60, 80), expected(60, 80);
+    for (int i = 0; i < 10; i++) {
+        int top = i * 5 + 2, left = (i * 7) % 70 + 2;
+        Pattern::glider().placeOn(start, top, left);
+        Pattern::glider().placeOn(expected, top + 1, left + 1);
+    }
+    ClassicRule classic;
+    CHECK(runAndCompare(start, expected, 4, classic));
+}
+
 int main() {
     testCellStates();
     testGridBasics();
@@ -726,6 +737,7 @@ int main() {
     testSimulationGridChanged();
     testSimulationWritesIterations();
     testCommandLine();
+    testParallelStep();
 
     if (failures == 0)
         std::cout << "All tests passed.\n";

@@ -7,9 +7,9 @@ An object-oriented C++ implementation of Conway's Game of Life with a console mo
 ## Rules
 
 - Classic (B3/S23): a living cell with 2 or 3 living neighbours stays alive; a dead cell with exactly 3 living neighbours becomes alive.
-- HighLife (B36/S23): same, but a dead cell with 6 neighbours is also born.
 - By default the borders are walls: a cell on the border simply has fewer neighbours (outside the board counts as dead).
 - Bonus option: the board can wrap around (torus): left touches right, top touches bottom.
+- Bonus: on big boards (2500 cells or more) `Game::step()` shares the rows between several threads (`std::thread`, at most 8). Each thread reads the current board and writes only its own rows of the next board, so no lock is needed.
 
 ## Architecture (three layers)
 
@@ -26,7 +26,7 @@ and no file in `donnees/` includes `metier/`.
 | presentation | `SettingsScreen` | Settings window shown before the game (SFML): buttons, file path box, Play; asks `GameFactory` to build the game and shows its errors |
 | presentation | `Renderer` | Draws the grid in an SFML window, mouse and keyboard |
 | presentation | `main.cpp`, `main_gui.cpp` | Only connect the layers: build the game, call `Simulation::step()`, display |
-| metier | `Rule`, `ClassicRule`, `HighLifeRule` | Abstract rule and the two rule sets (Strategy) |
+| metier | `Rule`, `ClassicRule` | Abstract rule and Conway's rule (Strategy): another rule can be added later without changing `Game` |
 | metier | `CellState`, `AliveState`, `DeadState`, `ObstacleState` | State of a cell (State pattern, one shared object per state) |
 | metier | `Cell` | One cell of the board; points to its state |
 | metier | `Grid` | The cells, neighbours (with or without wrap-around), obstacles, comparison |
@@ -43,7 +43,7 @@ The UML diagrams (class, sequence, activity) are in [docs/](docs/).
 ## OOP concepts used
 
 - **Encapsulation**: cell data is private and changed only through `setAlive`; a `Cell` hides its state pointer.
-- **Inheritance**: `ClassicRule` and `HighLifeRule` inherit from `Rule`; `AliveState`, `DeadState` and `ObstacleState` inherit from `CellState`.
+- **Inheritance**: `ClassicRule` inherits from `Rule`; `AliveState`, `DeadState` and `ObstacleState` inherit from `CellState`.
 - **Polymorphism**: `Game` calls `rule_->nextState(...)` through a base pointer, and a `Cell` calls `state_->isAlive()` / `state_->symbol()`; the right class runs at runtime.
 - **State pattern**: a `Cell` changes behaviour by pointing to another `CellState`. States have no data, so one object per state is shared by all cells and copying a `Grid` stays simple. The obstacles were added this way: a new subclass `ObstacleState`, without changing `Game` or the rules.
 - **Abstract classes and virtual methods**: `Rule` and `CellState` cannot be instantiated.
@@ -98,7 +98,7 @@ game.exe boards/glider.txt --torus    (same, with the edges connected)
 make run ARGS="boards/glider.txt"
 ```
 
-With a file, the program uses the Classic rule and skips the rule, mode and size questions. It still asks for the speed and the maximum number of generations. If the file cannot be read, it prints the error and exits with code 1.
+With a file, the program uses the Classic rule and skips the mode and size questions. It still asks for the speed and the maximum number of generations. If the file cannot be read, it prints the error and exits with code 1.
 `game_gui.exe` accepts the same arguments: they fill the settings screen (File mode, the path, and Yes for wrap with `--torus`); the player still clicks Play.
 
 ### Output files (console version)
@@ -107,7 +107,7 @@ Every console run writes each iteration to files. With a board file (on the comm
 
 ### Start without arguments (console menu)
 
-In the console version, at start, choose a rule, then 1 for a random board, 2 for the patterns or 3 to load a board from a file.
+In the console version, at start, choose 1 for a random board, 2 for the patterns or 3 to load a board from a file.
 Then answer `y` or `n` to "Wrap around the edges?".
 For modes 1 and 2 the program asks for the board size (5-50 rows, 5-80 columns); in mode 3 the size comes from the file.
 Then the program asks for the delay between generations (speed) and the maximum number of generations.
@@ -118,7 +118,7 @@ The window stops computing when the board stops changing (`[STABLE]` in the titl
 
 ### Settings screen (window version)
 
-`game_gui.exe` asks nothing in the terminal. It first opens a settings window: rule (Classic / HighLife), start mode
+`game_gui.exe` asks nothing in the terminal. It first opens a settings window (the rule is Conway B3/S23): start mode
 (Random / Patterns / File), board file path (click on the box and type), rows and columns (`-` / `+` buttons, 5-50 and 5-80,
 not used in File mode), wrap around (No / Yes), speed (300 / 100 / 30 ms) and maximum generations (10-5000).
 Click **PLAY** or press Enter. If the file cannot be read, the error is shown in red on the same screen and the player can fix the path.
@@ -146,7 +146,7 @@ Run the console version with `make run`. The window version needs two steps: `ma
 make test
 ```
 
-The 44 tests cover the grid (with and without wrap-around), the rules, reading and writing board files (and every file error), the patterns, the maximum alive count, the obstacles, the stop conditions of `Simulation`, the iteration files, `GameFactory` and `CommandLine`. `runAndCompare(initial, expected, iterations, rule)` runs the real `Game` and compares the result with the expected grid.
+The 45 tests cover the grid (with and without wrap-around), the rules, reading and writing board files (and every file error), the patterns, the maximum alive count, the obstacles, the stop conditions of `Simulation`, the iteration files, `GameFactory`, `CommandLine` and the parallel step on a big board. `runAndCompare(initial, expected, iterations, rule)` runs the real `Game` and compares the result with the expected grid.
 
 ## Project structure
 

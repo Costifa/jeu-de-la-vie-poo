@@ -15,12 +15,16 @@ public:
     const Grid& grid() const;
     const Rule& rule() const;
 
-    void step();  // computes the next generation
+    void step();  // computes the next generation (rows shared between threads on big boards)
     int generation() const;
     int maxAlive() const;
 
 private:
     void updateMaxAlive();
+    // Computes rows [firstRow, endRow) of the next generation into next.
+    void computeRows(Grid& next, int firstRow, int endRow) const;
+    // Number of threads used for a board of this size (1 for small boards).
+    static int threadCount(int rows, int cols);
 
     Grid grid_;
     int generation_;
