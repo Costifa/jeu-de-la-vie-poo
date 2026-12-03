@@ -48,8 +48,8 @@ $(GAME): src/presentation/main.cpp src/presentation/ConsoleView.cpp $(PRESENTATI
 
 gui: $(GUI)
 
-$(GUI): src/presentation/main_gui.cpp src/presentation/Renderer.cpp $(PRESENTATION) $(CORE) $(HEADERS)
-	$(CXX) $(CXXFLAGS) src/presentation/main_gui.cpp src/presentation/Renderer.cpp $(PRESENTATION) $(CORE) -o $(GUI) $(SFML)
+$(GUI): src/presentation/main_gui.cpp src/presentation/Renderer.cpp src/presentation/SettingsScreen.cpp $(PRESENTATION) $(CORE) $(HEADERS)
+	$(CXX) $(CXXFLAGS) src/presentation/main_gui.cpp src/presentation/Renderer.cpp src/presentation/SettingsScreen.cpp $(PRESENTATION) $(CORE) -o $(GUI) $(SFML)
 
 test: $(TESTS)
 	./$(TESTS)
