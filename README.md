@@ -11,25 +11,33 @@ An object-oriented C++ implementation of Conway's Game of Life with a console mo
 - By default the borders are walls: a cell on the border simply has fewer neighbours (outside the board counts as dead).
 - Bonus option: the board can wrap around (torus): left touches right, top touches bottom.
 
-## Classes
+## Architecture (three layers)
 
-| Class | Role |
-|-------|------|
-| `Rule` | Abstract base class: `nextState(alive, neighbors)` and `name()` |
-| `ClassicRule`, `HighLifeRule` | Concrete rule sets that inherit from `Rule` |
-| `CellState` | Abstract state of a cell: `isAlive()` and `symbol()` |
-| `AliveState`, `DeadState` | Concrete states (one shared object each, `instance()`) |
-| `ObstacleState` | Bonus: obstacle cell, alive or dead, that never changes (`ObstacleState::alive()`, `ObstacleState::dead()`) |
-| `Cell` | One cell of the board; holds a pointer to its state |
-| `Grid` | Stores the board as `Cell` objects, counts neighbours (with or without wrap-around), obstacles, random fill, comparison |
-| `Game` | Owns a `Grid` and a `Rule`, applies the rule each generation, and keeps the maximum alive count (`maxAlive()`) |
-| `Pattern` | Ready-made shapes (glider, blinker, lwss, block, toad, beacon, pulsar) placed on a `Grid` |
-| `BoardFile` | Reads a board from a text file and writes a board to a text file (same format) |
-| `Menu` | Asks for the rule, the starting mode, the size and the wrap option, and builds the `Game` (or builds it directly from a file with `createGameFromFile`) |
-| `ConsoleView` | Prints the game in the terminal (the only class that prints the grid) |
-| `Renderer` | Draws a `Grid` in an SFML window and handles the mouse and keyboard (the only class that knows SFML) |
+The code is split in three layers, one folder each in `include/` and `src/`.
+A layer only uses the layer below it: **presentation -> metier (business) -> donnees (data)**.
+The includes show it: `#include "metier/Grid.h"`. No file in `metier/` includes `presentation/`,
+and no file in `donnees/` includes `metier/`.
 
-The UML diagram is in [docs/class-diagram.md](docs/class-diagram.md).
+| Layer | Class | Role |
+|-------|-------|------|
+| presentation | `CommandLine` | Reads `argv`: the board file and `--torus` (unknown option -> exception) |
+| presentation | `Menu` | Asks the questions and checks the answers, fills `GameSettings`, asks `GameFactory` to build the game |
+| presentation | `ConsoleView` | Prints the game in the terminal (the only class that prints the grid) |
+| presentation | `Renderer` | Draws the grid in an SFML window, mouse and keyboard (the only class that knows SFML) |
+| presentation | `main.cpp`, `main_gui.cpp` | Only connect the layers: build the game, call `Simulation::step()`, display |
+| metier | `Rule`, `ClassicRule`, `HighLifeRule` | Abstract rule and the two rule sets (Strategy) |
+| metier | `CellState`, `AliveState`, `DeadState`, `ObstacleState` | State of a cell (State pattern, one shared object per state) |
+| metier | `Cell` | One cell of the board; points to its state |
+| metier | `Grid` | The cells, neighbours (with or without wrap-around), obstacles, comparison |
+| metier | `Game` | Owns a `Grid` and a `Rule`, computes one generation (`step()`), keeps `maxAlive()` |
+| metier | `Simulation` | Runs a `Game` until it is empty, stable or at the generation limit; saves each generation when a file was loaded |
+| metier | `GameSettings`, `GameFactory` | The player's choices, and the factory that builds a ready-to-play `Game` (random, patterns or file) |
+| metier | `BoardConverter` | `Grid` <-> `BoardData` |
+| metier | `Pattern` | Ready-made shapes (glider, blinker, lwss, block, toad, beacon, pulsar) |
+| donnees | `BoardFile`, `BoardData` | Reads / writes a board text file (numbers only, no `Grid`) |
+| donnees | `IterationFiles` | The `<name>_out/` folder and the `iteration_N.txt` files |
+
+The UML diagrams (class, sequence, activity) are in [docs/](docs/).
 
 ## OOP concepts used
 
@@ -39,10 +47,11 @@ The UML diagram is in [docs/class-diagram.md](docs/class-diagram.md).
 - **State pattern**: a `Cell` changes behaviour by pointing to another `CellState`. States have no data, so one object per state is shared by all cells and copying a `Grid` stays simple. The obstacles were added this way: a new subclass `ObstacleState`, without changing `Game` or the rules.
 - **Abstract classes and virtual methods**: `Rule` and `CellState` cannot be instantiated.
 - **Virtual copy**: `Rule::clone()` gives a new copy of a rule (used by the tests).
-- **Composition**: `Game` owns a `Grid` and a `Rule` (`std::unique_ptr`).
+- **Composition**: `Game` owns a `Grid` and a `Rule` (`std::unique_ptr`); `Simulation` owns a `Game` and, when a file was loaded, an `IterationFiles`.
 - **Operator overloading**: `Grid::operator==`.
-- **Static factory methods**: `Pattern::glider()` and similar.
-- **Separation of logic and display**: `Grid`, `Game` and `Rule` do not know the console or SFML. Only `ConsoleView` prints, and only `Renderer` uses SFML.
+- **Static factory methods**: `Pattern::glider()` and similar, `GameFactory::create(settings)`.
+- **Three layers**: `Grid`, `Game`, `Rule` and `Simulation` do not know the console, SFML or the text files. Only `ConsoleView` prints, only `Renderer` uses SFML, and only `BoardFile` / `IterationFiles` touch the files.
+- **Exceptions**: wrong file (`std::runtime_error`), wrong argument or size (`std::invalid_argument`), input closed (`InputClosed`), all caught in `main`.
 
 ## Input file format
 
@@ -127,15 +136,18 @@ Run the console version with `make run`. The window version needs two steps: `ma
 make test
 ```
 
-The tests cover the grid (with and without wrap-around), the rules, reading and writing board files (and every file error), the patterns, the maximum alive count and the obstacles. `runAndCompare(initial, expected, iterations, rule)` runs the real `Game` and compares the result with the expected grid.
+The 44 tests cover the grid (with and without wrap-around), the rules, reading and writing board files (and every file error), the patterns, the maximum alive count, the obstacles, the stop conditions of `Simulation`, the iteration files, `GameFactory` and `CommandLine`. `runAndCompare(initial, expected, iterations, rule)` runs the real `Game` and compares the result with the expected grid.
 
 ## Project structure
 
 ```
-include/   CellState.h, Cell.h, Grid.h, Game.h, Rule.h, Pattern.h, BoardFile.h, Menu.h, ConsoleView.h, Renderer.h
-src/       matching .cpp files, main.cpp (console), main_gui.cpp (window)
-tests/     tests.cpp
-boards/    example board files
-docs/      class-diagram.md, sequence-diagram.md, activity-diagram.md
-Makefile   build commands
+include/presentation/   CommandLine.h, Menu.h, ConsoleView.h, Renderer.h
+include/metier/         CellState.h, Cell.h, Grid.h, Rule.h, Game.h, Pattern.h,
+                        GameSettings.h, GameFactory.h, BoardConverter.h, Simulation.h
+include/donnees/        BoardFile.h, IterationFiles.h
+src/<same folders>/     matching .cpp files, src/presentation/main.cpp (console) and main_gui.cpp (window)
+tests/                  tests.cpp
+boards/                 example board files
+docs/                   UML diagrams (PNG) with their explanation
+Makefile                build commands
 ```

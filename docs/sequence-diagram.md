@@ -1,89 +1,25 @@
 # Sequence diagrams
 
-## 1. One generation: `Game::step()`
+## 1. One generation in the console loop (`Simulation::step()`)
 
-```mermaid
-sequenceDiagram
-    participant M as main
-    participant G as Game
-    participant GR as grid_ : Grid
-    participant N as next : Grid
-    participant C as Cell
-    participant S as CellState
-    participant R as rule_ : Rule
+![Sequence 1](uml/sequence-1-generation.png)
 
-    M->>G: step()
-    G->>G: updateMaxAlive()
-    G->>N: next = grid_ (copy: size, wrap, obstacles)
-    loop for each cell (r, c)
-        G->>GR: countNeighbors(r, c)
-        loop for the 8 neighbours
-            GR->>GR: isAlive(r + dr, c + dc)
-            Note over GR: outside the board: dead (no wrap)<br/>or moved inside with modulo (wrap)
-            GR->>C: isAlive()
-            C->>S: isAlive()
-            S-->>C: true (AliveState) / false (DeadState)
-            C-->>GR: alive?
-        end
-        GR-->>G: n
-        G->>GR: isAlive(r, c)
-        GR-->>G: alive
-        G->>R: nextState(alive, n)
-        Note over R: virtual call:<br/>ClassicRule or HighLifeRule
-        R-->>G: new state
-        G->>N: setAlive(r, c, new state)
-        N->>C: setAlive(bool)
-        Note over C: obstacle: nothing changes<br/>else state_ points to<br/>AliveState or DeadState
-    end
-    G->>G: grid_ = next, generation_++
-    G->>G: updateMaxAlive()
-    G-->>M: return
-```
+`Simulation` keeps a copy of the grid (`before`) and calls `Game::step()`. For each cell, `Game` asks `grid_` for the
+number of living neighbours (each `Cell` asks its `CellState`, a virtual call), then asks `rule_->nextState()` (virtual call)
+and writes the result in a copy `next`, which replaces `grid_` at the end. If a file was loaded, the generation is saved
+with `IterationFiles`. `updateState(before)` sets the state: `Extinct`, `Stable`, `LimitReached` or `Running`.
 
-**Explanation.** `step()` never changes the grid it is reading. Every new state goes into a copy of the grid, `next`, which then replaces `grid_`. Because `next` is a copy, it keeps the size, the wrap option and the obstacles, and `Cell::setAlive` does nothing on an obstacle. To count neighbours, `Grid` asks each neighbour `Cell`, and the `Cell` asks its `CellState`. The new state comes from `rule_->nextState()`. That call is virtual, so the Classic or the HighLife rule runs depending on the object the `Game` received.
+## 2. Start with a board file: `game.exe boards/glider.txt --torus`
 
-## 2. Start with a board file: `game_gui.exe boards/glider.txt --torus`
+![Sequence 2](uml/sequence-2-start-with-file.png)
 
-```mermaid
-sequenceDiagram
-    actor P as Player
-    participant M as main_gui
-    participant ME as Menu
-    participant BF as BoardFile
-    participant G as Game
-    participant GR as Grid
-    participant RD as Renderer
+`CommandLine::parse` reads the arguments, `GameFactory::create` reads the file with `BoardFile::read` (data layer) and builds
+the grid with `BoardConverter::toGrid`. A wrong file throws a `std::runtime_error` that goes up to `main` (message, exit code 1).
+Otherwise `main` asks the speed and the limit, then creates the `Simulation`, which creates `glider_out/` and writes `iteration_0.txt`.
 
-    P->>M: game_gui.exe boards/glider.txt --torus
-    M->>M: read argv (file path, --torus)
-    M->>ME: createGameFromFile(path, true)
-    ME->>BF: read(path)
-    alt file missing or wrong format
-        BF-->>ME: throw runtime_error
-        ME-->>M: exception
-        M-->>P: "Error: ..." and exit code 1
-    else file correct
-        BF-->>ME: BoardData {rows, cols, cells}
-        ME->>G: Game(rows, cols, ClassicRule)
-        G->>GR: Grid(rows, cols)
-        ME->>GR: setWrap(true)
-        ME->>BF: apply(data, game.grid())
-        BF->>GR: setAlive(r, c, value == 1)<br/>or setObstacle(r, c, value == 3)
-        ME-->>M: Game
-        M->>ME: chooseDelayMs()
-        M->>ME: chooseMaxGenerations()
-        M->>RD: Renderer(rows, cols, cellSize, delayMs)
-        loop while the window is open
-            M->>RD: pollEvents(grid)
-            RD-->>M: grid changed by the player? (then stable = false)
-            opt not paused, not stable, limit not reached, delay passed
-                M->>G: step()
-                M->>M: stable = (new grid == grid before)
-            end
-            M->>RD: setTitle(...)
-            M->>RD: draw(grid)
-        end
-    end
-```
+## 3. Player click in the SFML window
 
-**Explanation.** With a file on the command line, the menu questions about the rule, the mode and the size are skipped. `Menu::createGameFromFile` reads the file through `BoardFile`, builds a `Game` with the Classic rule and applies the cells. If the file is wrong, `BoardFile::read` throws a `std::runtime_error`, `main_gui` prints the message and returns 1. Otherwise the window loop starts. When a step does not change the grid, the simulation stops (`[STABLE]` in the title) until the player changes the grid. The console version (`game.exe`) follows the same steps, but it prints the grid in the terminal with `ConsoleView` and writes `glider_out/iteration_N.txt` after each generation.
+![Sequence 3](uml/sequence-3-gui-click.png)
+
+`Renderer::pollEvents` turns the click into a cell position and calls `Grid::setAlive`. When the grid changed,
+`main_gui` calls `Simulation::gridChanged()`, so a stable or empty grid can evolve again.
