@@ -38,7 +38,7 @@ la grille avec `BoardConverter::toGrid`. Un fichier faux lève `std::runtime_err
 ![Séquence 3](uml/sequence-3-gui-click.png)
 
 `Renderer::pollEvents` transforme le clic en position de cellule (`r = y / cellSize_`, `c = x / cellSize_`) et appelle
-`Grid::setAlive`. Quand la grille a changé, `main_gui` appelle `Simulation::gridChanged()` : une grille stable ou vide peut
+`Grid::setAlive` (un clic gauche sur un obstacle ne fait rien : `handleClick` renvoie `false`). Quand la grille a changé, `main_gui` appelle `Simulation::gridChanged()` : une grille stable ou vide peut
 évoluer à nouveau, mais `LimitReached` reste. Ensuite, si le jeu n'est pas en pause, que la simulation tourne et que le délai
 est écoulé, `main_gui` appelle `Simulation::step()` (même déroulement que la séquence 1, sans fichiers), puis met à jour le titre
 et dessine la grille.
